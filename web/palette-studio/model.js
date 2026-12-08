@@ -12,75 +12,80 @@ export const COEFFICIENTS = [
     { key: 'd', title: 'Phase', description: 'Starting position of each channel in its cycle.', min: 0, max: 1, step: 0.01 },
 ];
 
-export const SCANDI_MUTED_PRESET_IDS = [
-    'fir-and-brass', 'winter-dusk', 'juniper-mist',
-    'nordic-linen', 'birch-and-stone', 'rosewood',
+export const SCANDI_VIBRANT_PRESET_IDS = [
+    "fir-and-brass-vibrant",
+    "winter-dusk-vibrant",
+    "juniper-mist-vibrant",
+    "nordic-linen-vibrant",
+    "birch-and-stone-vibrant",
+    "rosewood-vibrant",
 ];
-export const SCANDI_VIBRANT_PRESET_IDS = SCANDI_MUTED_PRESET_IDS.map(id => id + '-vibrant');
+export const TRADITIONAL_PRESET_IDS = [
+    "holly-and-gold",
+    "velvet-ribbon",
+    "lantern-pine",
+    "midnight-bells",
+    "winter-berries",
+    "christmas-eve",
+];
 export const PRESET_GROUPS = [
-    { id: 'muted', name: 'Scandi · Muted' },
+    { id: 'traditional', name: 'Traditional Christmas' },
     { id: 'vibrant', name: 'Scandi · Vibrant' },
     { id: 'other', name: 'Other' },
 ];
 
+// Canonical recipes: the six Vibrant palettes retain their original rounded coefficients.
 export const PRESETS = [
     { id: 'classic', name: 'Classic', coeffs: defaultCosineCoeffs() },
-    { id: 'ocean', name: 'Ocean', coeffs: {
-        a: [0.2, 0.5, 0.6], b: [0.2, 0.4, 0.3], c: [1, 1, 1], d: [0.2, 0.1, 0],
+    { id: "ocean", name: "Ocean", coeffs: {
+        a: [0.2,0.5,0.6], b: [0.2,0.4,0.3], c: [1,1,1], d: [0.2,0.1,0],
     } },
-    { id: 'candlelight', name: 'Candlelight', coeffs: {
-        a: [1, 0.65, 0.4], b: [0, 0.32, 0.38], c: [1, 1, 1], d: [0, 0, 0],
+    { id: "candlelight", name: "Candlelight", coeffs: {
+        a: [1,0.65,0.4], b: [0,0.32,0.38], c: [1,1,1], d: [0,0,0],
     } },
-    { id: 'frosted-night', name: 'Frosted Night', coeffs: {
-        a: [0.48, 0.52, 0.6], b: [0.52, 0.48, 0.4], c: [1, 1, 1], d: [0, 0, 0],
+    { id: "frosted-night", name: "Frosted Night", coeffs: {
+        a: [0.48,0.52,0.6], b: [0.52,0.48,0.4], c: [1,1,1], d: [0,0,0],
     } },
-    { id: 'mulled-wine', name: 'Mulled Wine', coeffs: {
-        a: [0.65, 0.43, 0.38], b: [0.35, 0.43, 0.25], c: [1, 1, 1], d: [0, 0, 0.1],
+    { id: "mulled-wine", name: "Mulled Wine", coeffs: {
+        a: [0.65,0.43,0.38], b: [0.35,0.43,0.25], c: [1,1,1], d: [0,0,0.1],
     } },
-    { id: 'fir-and-brass', name: 'Fir & Brass', set: 'muted', coeffs: {
-        a: [0.34, 0.40, 0.20], b: [0.26, 0.13, 0.07], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    { id: "fir-and-brass-vibrant", name: "Fir & Brass (Vibrant)", set: "vibrant", coeffs: {
+        a: [0.320318,0.416318,0.096318], b: [0.486025,0.174025,0.030025], c: [1,1,1], d: [0.5,0.5,0.5],
     } },
-    { id: 'winter-dusk', name: 'Winter Dusk', set: 'muted', coeffs: {
-        a: [0.255, 0.33, 0.375], b: [0.155, 0.165, 0.145], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    { id: "winter-dusk-vibrant", name: "Winter Dusk (Vibrant)", set: "vibrant", coeffs: {
+        a: [0.217618,0.337618,0.409618], b: [0.226713,0.250713,0.202713], c: [1,1,1], d: [0.5,0.5,0.5],
     } },
-    { id: 'juniper-mist', name: 'Juniper Mist', set: 'muted', coeffs: {
-        a: [0.27, 0.35, 0.29], b: [0.09, 0.10, 0.075], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    { id: "juniper-mist-vibrant", name: "Juniper Mist (Vibrant)", set: "vibrant", coeffs: {
+        a: [0.234804,0.362804,0.266804], b: [0.129538,0.153538,0.093538], c: [1,1,1], d: [0.5,0.5,0.5],
     } },
-    { id: 'nordic-linen', name: 'Nordic Linen', set: 'muted', coeffs: {
-        a: [0.52, 0.43, 0.29], b: [0.13, 0.13, 0.10], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    { id: "nordic-linen-vibrant", name: "Nordic Linen (Vibrant)", set: "vibrant", coeffs: {
+        a: [0.568584,0.424584,0.200584], b: [0.196949,0.196949,0.124949], c: [1,1,1], d: [0.5,0.5,0.5],
     } },
-    { id: 'birch-and-stone', name: 'Birch & Stone', set: 'muted', coeffs: {
-        a: [0.40, 0.38, 0.32], b: [0.12, 0.11, 0.08], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    { id: "birch-and-stone-vibrant", name: "Birch & Stone (Vibrant)", set: "vibrant", coeffs: {
+        a: [0.412048,0.380048,0.284048], b: [0.189036,0.165036,0.093036], c: [1,1,1], d: [0.5,0.5,0.5],
     } },
-    { id: 'rosewood', name: 'Rosewood', set: 'muted', coeffs: {
-        a: [0.43, 0.30, 0.29], b: [0.12, 0.10, 0.075], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    { id: "rosewood-vibrant", name: "Rosewood (Vibrant)", set: "vibrant", coeffs: {
+        a: [0.49185,0.28385,0.26785], b: [0.195798,0.147798,0.087798], c: [1,1,1], d: [0.5,0.5,0.5],
+    } },
+    { id: "holly-and-gold", name: "Holly & Gold", set: "traditional", coeffs: {
+        a: [0.47169221,0.314080769,0.202153804], b: [0.351837202,0.247340408,0.037741571], c: [1,1,1], d: [0.810887887,0.587008206,0.675012477],
+    } },
+    { id: "velvet-ribbon", name: "Velvet Ribbon", set: "traditional", coeffs: {
+        a: [0.739215686,0.362745098,0.243137255], b: [0.049019608,0.245098039,0.031372549], c: [1,1,1], d: [0.5,0.5,0.5],
+    } },
+    { id: "lantern-pine", name: "Lantern Pine", set: "traditional", coeffs: {
+        a: [0.464705882,0.480392157,0.241176471], b: [0.323529412,0.12745098,0.033333333], c: [1,1,1], d: [0.5,0.5,0.5],
+    } },
+    { id: "midnight-bells", name: "Midnight Bells", set: "traditional", coeffs: {
+        a: [0.443137255,0.394117647,0.311764706], b: [0.345098039,0.21372549,0.037254902], c: [1,1,1], d: [0.5,0.5,0],
+    } },
+    { id: "winter-berries", name: "Winter Berries", set: "traditional", coeffs: {
+        a: [0.394117647,0.149019608,0.280392157], b: [0.296078431,0.031372549,0.068627451], c: [1,1,1], d: [0,0.5,0.5],
+    } },
+    { id: "christmas-eve", name: "Christmas Eve", set: "traditional", coeffs: {
+        a: [0.34248366,0.380392157,0.277124183], b: [0.446446854,0.248310967,0.081550191], c: [1,1,1], d: [0.324450168,0.267630746,0.588436481],
     } },
 ];
-
-// Mix coefficient chroma only when every channel shares the same wave.
-export function deriveVibrantScandiCoeffs(input) {
-    const source = validateCoeffs(input);
-    if (!source.c.every(value => value === source.c[0]) || !source.d.every(value => value === source.d[0])) {
-        throw new RangeError('Vibrant derivation requires shared RGB cycles and phases.');
-    }
-    const weights = [0.2126, 0.7152, 0.0722];
-    const luma = values => values.reduce((sum, value, channel) => sum + value * weights[channel], 0);
-    const ya = luma(source.a), yb = luma(source.b);
-    const round6 = value => Math.round(value * 1e6) / 1e6;
-    return validateCoeffs({
-        a: source.a.map(value => round6(ya + 1.6 * (value - ya))),
-        b: source.b.map(value => round6(1.5 * (yb + 1.6 * (value - yb)))),
-        c: source.c.slice(), d: source.d.slice(),
-    });
-}
-
-// Derive once from canonical Muted recipes; firmware consumes only baked RGB entries.
-for (const id of SCANDI_MUTED_PRESET_IDS) {
-    const muted = PRESETS.find(preset => preset.id === id);
-    if (!muted || muted.set !== 'muted') throw new Error('Missing Muted Scandinavian preset: ' + id);
-    PRESETS.push({ id: id + '-vibrant', name: muted.name + ' (Vibrant)', set: 'vibrant',
-        coeffs: deriveVibrantScandiCoeffs(muted.coeffs) });
-}
 
 // Used only to migrate exact saved selections; these are not visible or firmware presets.
 const RETIRED_PRESET_COEFFICIENTS = [
@@ -156,7 +161,7 @@ export function restoreSavedPalette(jsonString) {
     const retired = RETIRED_PRESET_COEFFICIENTS.some(preset => preset.name === document.name
         && ['a', 'b', 'c', 'd'].every(key => document.coeffs[key].every((value, channel) => value === preset.coeffs[key][channel])));
     if (!retired) return document;
-    const replacement = PRESETS.find(preset => preset.id === 'fir-and-brass');
+    const replacement = PRESETS.find(preset => preset.id === 'fir-and-brass-vibrant');
     return createPaletteDocument(replacement.name, replacement.coeffs);
 }
 

@@ -41,7 +41,9 @@ test('metadata and all presets fit the source coefficient ranges', () => {
     assert(mono.entries.every(([r,g,b]) => r === g && g === b));
     assert.notDeepEqual(createPaletteDocument('Ocean', PRESETS[1].coeffs).entries, CLASSIC);
     const forest = createPaletteDocument('Deep Forest', PRESETS.find(p => p.id === 'deep-forest').coeffs);
-    assert(forest.entries.every(([r,g,b]) => g > r && g > b && r < 64 && b < 64));
+    assert(forest.entries.every(([r,g,b]) => r < 160 && g < 160 && b < 64));
+    assert(forest.entries.some(([r,g,b]) => g > 2*r && g > 2*b));
+    assert(forest.entries.some(([r,g,b]) => r > 1.5*g && g > 2*b));
 });
 
 test('validation deep-copies without quantizing imported precision', () => {

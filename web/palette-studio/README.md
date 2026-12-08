@@ -18,7 +18,7 @@ The page can also be hosted as static files; it requires an HTTP server because 
 ## Generate and preview
 
 - Adjust Base, Amplitude, Cycles and Phase independently for red, green and blue. Link RGB channels to edit them together.
-- Start with Classic, Ocean, Ember, Monochrome or Deep Forest, or generate a random palette. Deep Forest keeps every colour green-dominant with no white.
+- Start with Classic, Ocean, Ember, Monochrome or Deep Forest, or generate a random palette. Deep Forest blends pine and moss greens with earthy bark browns, without white.
 - Christmas presets: Holly & Pine, Candy Cane, Candlelight, Frosted Night and Mulled Wine.
 - Inspect the cyclic gradient, all 16 swatches, RGB sample curves, animated 35-LED strip and flowing noise field. Click a swatch to copy its hex value.
 - Pause animation for comparison. Reduced-motion preferences are respected.

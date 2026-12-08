@@ -20,10 +20,10 @@ The page can also be hosted as static files; it requires an HTTP server because 
 - Adjust Base, Amplitude, Cycles and Phase independently for red, green and blue. Link RGB channels to edit them together.
 - Start with Classic or Ocean, choose a shared preset, or generate a random palette.
 - Traditional Christmas presets: Holly & Gold, Velvet Ribbon, Lantern Pine, Midnight Bells, Winter Berries and Christmas Eve. These recipes reproduce the approved two- and three-colour previews.
-- The dropdown has **Traditional Christmas**, **Scandi · Vibrant** and **Other** groups. Vibrant keeps Fir & Brass, Winter Dusk, Juniper Mist, Nordic Linen and Rosewood unchanged. The five Other presets are Classic, Ocean, Candlelight, Frosted Night and Mulled Wine. The Muted presets and Birch & Stone have been removed.
+- The dropdown has **Traditional Christmas**, **Scandi · Vibrant** and **Other** groups. Vibrant keeps Fir & Brass, Winter Dusk, and Juniper Mist unchanged. The five Other presets are Classic, Ocean, Candlelight, Frosted Night and Mulled Wine. The Muted presets, Birch & Stone, Nordic Linen and Rosewood have been removed.
 - Inspect the cyclic gradient, all 16 swatches, RGB sample curves, animated 35-LED strip and flowing noise field. Click a swatch to copy its hex value.
 - Pause animation for comparison. Reduced-motion preferences are respected.
-- The current palette is restored from browser storage on reload. Exact legacy saved selections of retired presets move to Fir & Brass (Vibrant); custom colours, custom names and deliberately imported palettes are preserved. Previously saved custom or imported documents, including former Muted and Birch & Stone colours, keep their coefficients. Import a cosine JSON palette to continue editing it.
+- The current palette is restored from browser storage on reload. Exact legacy saved selections of retired presets move to Fir & Brass (Vibrant); custom colours, custom names and deliberately imported palettes are preserved. Previously saved custom or imported documents, including former Muted, Birch & Stone, Nordic Linen and Rosewood colours, keep their coefficients. Import a cosine JSON palette to continue editing it.
 
 ## Export to LED-Segments
 
@@ -54,7 +54,7 @@ not an emulation of FastLED's `inoise8`, Lightbox geometry, brightness calibrati
 
 ## Palette sets
 
-The five Scandinavian Vibrant recipes retain their original IDs, names, rounded coefficients and all 240 RGB bytes.
+The three Scandinavian Vibrant recipes retain their original IDs, names, rounded coefficients and all 144 RGB bytes.
 They are explicit canonical recipes; the removed Muted recipes are not needed to generate them.
 Names ending in `(Vibrant)` identify their set in saved palettes and exports.
 
@@ -64,7 +64,7 @@ All sets use the same cosine generator. Firmware consumes baked RGB values and p
 ## Keep firmware and website palettes in sync
 
 `web/palette-studio/model.js` is the canonical coefficient source for both the website and the shared firmware catalog.
-The fourteen shared palettes comprise Candlelight, Frosted Night and Mulled Wine, five Vibrant Scandinavian palettes and six Traditional Christmas palettes.
+The twelve shared palettes comprise Candlelight, Frosted Night and Mulled Wine, three Vibrant Scandinavian palettes and six Traditional Christmas palettes.
 Classic and Ocean remain available as web-only presets.
 
 After changing a shared preset, run these commands from the repository root and include the regenerated header with the change:
@@ -75,9 +75,9 @@ node tools/generate-studio-palettes.mjs --check
 node --test tools/test-studio-palettes.mjs
 ```
 
-The generator writes `src/engine/palette/StudioPalettes.h`, containing `LEDSegments::STUDIO_PALETTES` and fourteen named palette references.
+The generator writes `src/engine/palette/StudioPalettes.h`, containing `LEDSegments::STUDIO_PALETTES` and twelve named palette references.
 It uses the same cosine helper as the website; there are no separate firmware coefficient overrides.
-`STUDIO_SCANDI_VIBRANT_PALETTES` (`std::array<const Palette*, 5>`) and `STUDIO_TRADITIONAL_PALETTES` (`std::array<const Palette*, 6>`) reference the catalog without duplicating RGB storage. Named references such as `STUDIO_MIDNIGHT_BELLS_PALETTE` select individual palettes. No Muted palette or alias is included in the generated header.
+`STUDIO_SCANDI_VIBRANT_PALETTES` (`std::array<const Palette*, 3>`) and `STUDIO_TRADITIONAL_PALETTES` (`std::array<const Palette*, 6>`) reference the catalog without duplicating RGB storage. Named references such as `STUDIO_MIDNIGHT_BELLS_PALETTE` select individual palettes. No Muted palette or alias is included in the generated header.
 
 To sync a paired library checkout, choose its header path:
 
@@ -86,7 +86,7 @@ node tools/generate-studio-palettes.mjs --output /path/to/paired/LED-Segments/sr
 ```
 
 `--check` can also be combined with `--output` to verify that copy. Generation leaves an unchanged file untouched, preserving its timestamp.
-CI verifies freshness and all 672 RGB bytes across the fourteen shared palettes before publishing the site, so a stale firmware catalog blocks deployment.
+CI verifies freshness and all 576 RGB bytes across the twelve shared palettes before publishing the site, so a stale firmware catalog blocks deployment.
 
 ## Checks
 

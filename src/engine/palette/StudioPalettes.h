@@ -11,7 +11,7 @@
 
 namespace LEDSegments {
 
-inline const std::array<Palette, 14> STUDIO_PALETTES = {{
+inline const std::array<Palette, 12> STUDIO_PALETTES = {{
     // candlelight
     Palette(
         CRGBPalette16(
@@ -71,26 +71,6 @@ inline const std::array<Palette, 14> STUDIO_PALETTES = {{
             0x3c5d44, 0x2f4e3b, 0x254133, 0x1d382e
         ),
         "Juniper Mist (Vibrant)"
-    ),
-    // nordic-linen-vibrant
-    Palette(
-        CRGBPalette16(
-            0x5f3a13, 0x633e16, 0x6d491d, 0x7e5927,
-            0x916c33, 0xa47f3f, 0xb5904a, 0xbf9b51,
-            0xc39e53, 0xbf9b51, 0xb5904a, 0xa47f3f,
-            0x916c33, 0x7e5927, 0x6d491d, 0x633e16
-        ),
-        "Nordic Linen (Vibrant)"
-    ),
-    // rosewood-vibrant
-    Palette(
-        CRGBPalette16(
-            0x4b232e, 0x4f2630, 0x5a2e34, 0x6a3a3c,
-            0x7d4844, 0x91574d, 0xa16354, 0xac6b59,
-            0xaf6e5b, 0xac6b59, 0xa16354, 0x91574d,
-            0x7d4844, 0x6a3a3c, 0x5a2e34, 0x4f2630
-        ),
-        "Rosewood (Vibrant)"
     ),
     // holly-and-gold
     Palette(
@@ -160,21 +140,17 @@ inline const Palette &STUDIO_MULLED_WINE_PALETTE = STUDIO_PALETTES[2];
 inline const Palette &STUDIO_FIR_AND_BRASS_VIBRANT_PALETTE = STUDIO_PALETTES[3];
 inline const Palette &STUDIO_WINTER_DUSK_VIBRANT_PALETTE = STUDIO_PALETTES[4];
 inline const Palette &STUDIO_JUNIPER_MIST_VIBRANT_PALETTE = STUDIO_PALETTES[5];
-inline const Palette &STUDIO_NORDIC_LINEN_VIBRANT_PALETTE = STUDIO_PALETTES[6];
-inline const Palette &STUDIO_ROSEWOOD_VIBRANT_PALETTE = STUDIO_PALETTES[7];
-inline const Palette &STUDIO_HOLLY_AND_GOLD_PALETTE = STUDIO_PALETTES[8];
-inline const Palette &STUDIO_VELVET_RIBBON_PALETTE = STUDIO_PALETTES[9];
-inline const Palette &STUDIO_LANTERN_PINE_PALETTE = STUDIO_PALETTES[10];
-inline const Palette &STUDIO_MIDNIGHT_BELLS_PALETTE = STUDIO_PALETTES[11];
-inline const Palette &STUDIO_WINTER_BERRIES_PALETTE = STUDIO_PALETTES[12];
-inline const Palette &STUDIO_CHRISTMAS_EVE_PALETTE = STUDIO_PALETTES[13];
+inline const Palette &STUDIO_HOLLY_AND_GOLD_PALETTE = STUDIO_PALETTES[6];
+inline const Palette &STUDIO_VELVET_RIBBON_PALETTE = STUDIO_PALETTES[7];
+inline const Palette &STUDIO_LANTERN_PINE_PALETTE = STUDIO_PALETTES[8];
+inline const Palette &STUDIO_MIDNIGHT_BELLS_PALETTE = STUDIO_PALETTES[9];
+inline const Palette &STUDIO_WINTER_BERRIES_PALETTE = STUDIO_PALETTES[10];
+inline const Palette &STUDIO_CHRISTMAS_EVE_PALETTE = STUDIO_PALETTES[11];
 
-inline const std::array<const Palette*, 5> STUDIO_SCANDI_VIBRANT_PALETTES = {{
+inline const std::array<const Palette*, 3> STUDIO_SCANDI_VIBRANT_PALETTES = {{
     &STUDIO_FIR_AND_BRASS_VIBRANT_PALETTE,
     &STUDIO_WINTER_DUSK_VIBRANT_PALETTE,
     &STUDIO_JUNIPER_MIST_VIBRANT_PALETTE,
-    &STUDIO_NORDIC_LINEN_VIBRANT_PALETTE,
-    &STUDIO_ROSEWOOD_VIBRANT_PALETTE,
 }};
 
 inline const std::array<const Palette*, 6> STUDIO_TRADITIONAL_PALETTES = {{

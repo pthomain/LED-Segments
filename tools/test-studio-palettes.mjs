@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { PRESETS, SCANDI_VIBRANT_PRESET_IDS, TRADITIONAL_PRESET_IDS, createPaletteDocument } from '../web/palette-studio/model.js';
 import { generateStudioPalettesHeader, STUDIO_HEADER_URL } from './generate-studio-palettes.mjs';
 
-test('firmware catalog is fresh and matches all 672 canonical web RGB bytes', async () => {
+test('firmware catalog is fresh and matches all 576 canonical web RGB bytes', async () => {
     const ids = ['candlelight','frosted-night','mulled-wine', ...SCANDI_VIBRANT_PRESET_IDS, ...TRADITIONAL_PRESET_IDS];
     const documents = ids.map(id => {
         const preset = PRESETS.find(item => item.id === id);
@@ -24,12 +24,12 @@ test('firmware catalog is fresh and matches all 672 canonical web RGB bytes', as
     const header = await readFile(STUDIO_HEADER_URL, 'utf8');
     assert.equal(header, generateStudioPalettesHeader(), 'Run node tools/generate-studio-palettes.mjs after changing studio presets.');
     assert.match(header, /#pragma once/);
-    assert.match(header, /inline const std::array<Palette, 14> STUDIO_PALETTES/);
+    assert.match(header, /inline const std::array<Palette, 12> STUDIO_PALETTES/);
     assert.deepEqual([...header.matchAll(/^    \/\/ ([a-z0-9-]+)$/gm)].map(match => match[1]), ids);
     assert.deepEqual([...header.matchAll(/^        "([^"]+)"$/gm)].map(match => match[1]), documents.map(document => document.name));
     const bytes = [...header.matchAll(/\b0x([0-9a-f]{6})\b/g)].flatMap(match =>
         [0, 2, 4].map(offset => parseInt(match[1].slice(offset, offset + 2), 16)));
-    assert.equal(bytes.length, 672);
+    assert.equal(bytes.length, 576);
     assert.deepEqual(bytes, documents.flatMap(document => document.entries.flat()));
     ids.forEach((id, index) => {
         const name = 'STUDIO_' + id.toUpperCase().replaceAll('-', '_') + '_PALETTE';
@@ -48,7 +48,7 @@ test('firmware catalog is fresh and matches all 672 canonical web RGB bytes', as
     }
     assert(!header.includes('STUDIO_SCANDI_MUTED_PALETTES'));
     for (const id of ['deep-forest','ember','monochrome','candy-cane','holly-and-pine',
-        'fir-and-brass','winter-dusk','juniper-mist','nordic-linen','birch-and-stone','rosewood','birch-and-stone-vibrant']) {
+        'fir-and-brass','winter-dusk','juniper-mist','nordic-linen','birch-and-stone','rosewood','birch-and-stone-vibrant','nordic-linen-vibrant','rosewood-vibrant']) {
         const name = 'STUDIO_' + id.toUpperCase().replaceAll('-', '_') + '_PALETTE';
         assert(!header.includes(name));
     }

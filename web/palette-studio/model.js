@@ -16,8 +16,6 @@ export const SCANDI_VIBRANT_PRESET_IDS = [
     "fir-and-brass-vibrant",
     "winter-dusk-vibrant",
     "juniper-mist-vibrant",
-    "nordic-linen-vibrant",
-    "rosewood-vibrant",
 ];
 export const TRADITIONAL_PRESET_IDS = [
     "holly-and-gold",
@@ -33,7 +31,7 @@ export const PRESET_GROUPS = [
     { id: 'other', name: 'Other' },
 ];
 
-// Canonical recipes: the five Vibrant palettes retain their original rounded coefficients.
+// Canonical recipes: the three Vibrant palettes retain their original rounded coefficients.
 export const PRESETS = [
     { id: 'classic', name: 'Classic', coeffs: defaultCosineCoeffs() },
     { id: "ocean", name: "Ocean", coeffs: {
@@ -56,12 +54,6 @@ export const PRESETS = [
     } },
     { id: "juniper-mist-vibrant", name: "Juniper Mist (Vibrant)", set: "vibrant", coeffs: {
         a: [0.234804,0.362804,0.266804], b: [0.129538,0.153538,0.093538], c: [1,1,1], d: [0.5,0.5,0.5],
-    } },
-    { id: "nordic-linen-vibrant", name: "Nordic Linen (Vibrant)", set: "vibrant", coeffs: {
-        a: [0.568584,0.424584,0.200584], b: [0.196949,0.196949,0.124949], c: [1,1,1], d: [0.5,0.5,0.5],
-    } },
-    { id: "rosewood-vibrant", name: "Rosewood (Vibrant)", set: "vibrant", coeffs: {
-        a: [0.49185,0.28385,0.26785], b: [0.195798,0.147798,0.087798], c: [1,1,1], d: [0.5,0.5,0.5],
     } },
     { id: "holly-and-gold", name: "Holly & Gold", set: "traditional", coeffs: {
         a: [0.47169221,0.314080769,0.202153804], b: [0.351837202,0.247340408,0.037741571], c: [1,1,1], d: [0.810887887,0.587008206,0.675012477],

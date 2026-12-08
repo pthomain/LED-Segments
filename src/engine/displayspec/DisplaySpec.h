@@ -23,6 +23,7 @@
 
 #include "config/LayoutConfig.h"
 #include "engine/render/renderable/Polar.h"
+#include "engine/palette/Palette.h"
 
 namespace LEDSegments {
     class DisplaySpec {
@@ -62,6 +63,11 @@ namespace LEDSegments {
             refreshRateInMillis(1000 / max(1, fps)),
             chanceOfRainbow(chanceOfRainbow * 65535),
             fps(max(1, fps)) {
+        }
+
+        // Return a palette with static lifetime; projects may override their selection.
+        virtual const Palette &randomPalette() const {
+            return probability(chanceOfRainbow) ? RAINBOW_PALETTE : PALETTES[random8(PALETTES.size())];
         }
 
         virtual uint16_t nbLeds() const =0;

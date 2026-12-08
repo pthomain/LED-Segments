@@ -36,14 +36,18 @@ void GradientEffect::fillSegmentArray(
     fract16 progress,
     unsigned long timeInMillis
 ) {
-    uint8_t progressOffset = colourStart + static_cast<uint8_t>(progress * 255);
-    auto increment = max(1.0f, 255.0f / static_cast<float>(segmentSize)) + variation8;
+    if (segmentSize == 0) return;
 
-    for (int pixelIndex = 0; pixelIndex < segmentSize; pixelIndex++) {
-        segmentArray[pixelIndex] = ColorFromPalette(
-            context.palette.palette,
-            progressOffset + (pixelIndex * increment)
+    const auto phase = static_cast<uint8_t>((static_cast<uint32_t>(progress) * 255 + 32767) / 65535);
+    const auto progressOffset = static_cast<uint8_t>(colourStart + phase);
+    const float increment = max(1.0f, 255.0f / static_cast<float>(segmentSize) + variation8);
+
+    for (uint16_t pixelIndex = 0; pixelIndex < segmentSize; pixelIndex++) {
+        // Wrap in integer space: converting an out-of-range float to uint8_t is undefined.
+        const auto paletteIndex = static_cast<uint8_t>(
+            static_cast<uint32_t>(progressOffset + pixelIndex * increment)
         );
+        segmentArray[pixelIndex] = ColorFromPalette(context.palette.palette, paletteIndex);
     }
 }
 

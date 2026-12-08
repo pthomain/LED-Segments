@@ -28,8 +28,11 @@ namespace LEDSegments {
 void addEntropy(
     const std::vector<uint8_t> &freePinsForEntropy
 ) {
+    if (freePinsForEntropy.empty()) return;
+
     static bool seedSet = false;
-    uint8_t entropy = 0;
+    // Keep every sampled bit: FastLED has a 16-bit generator state.
+    uint16_t entropy = 0;
 
     if (!seedSet) {
         for (auto pin: freePinsForEntropy) {
@@ -45,6 +48,8 @@ void addEntropy(
         random16_add_entropy(entropy);
     } else {
         random16_set_seed(entropy);
+        // Arduino ignores a zero seed; map all 16-bit values into 1..65536.
+        randomSeed(uint32_t(entropy) + 1u);
         seedSet = true;
     }
 }

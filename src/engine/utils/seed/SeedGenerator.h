@@ -28,8 +28,11 @@
 
 namespace LEDSegments {
 
-// Provide any free pin to use to gather electrical noise to build entropy for
-// the PRNG. Be careful not to include any pin already used in your circuit.
+// Sample 16 noise bits from free analog-capable pins. The first non-empty call
+// seeds FastLED and Arduino; later calls add entropy to FastLED without resetting
+// either sequence. An empty pin list does nothing. Call before constructing
+// effects that draw random values, and exclude pins already used by the circuit.
+// Seed quality depends on the electrical noise; this is not cryptographic entropy.
 void addEntropy(const std::vector<uint8_t> &freePinsForEntropy);
 
 } // namespace LEDSegments

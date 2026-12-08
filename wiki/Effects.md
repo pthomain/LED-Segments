@@ -23,6 +23,7 @@ These effects treat the segment as a 1D line.
 *   **`SlideEffect`**: Moves solid blocks or soft shapes of color along the strip.
 *   **`ChaosEffect`**: Random, chaotic color fluctuations.
 *   **`NoiseEffect`**: Uses Perlin noise to create smooth, organic flowing colors (like clouds or lava).
+*   **`PingEffect`**: One palette-coloured dot per segment, bouncing between its first and last LEDs based on scene progress. All segments start at their first LED at 0%, reach their last LED at 50%, and return at 100%, keeping different segment lengths in sync. When crossfading between Ping scenes on the same layout and mirror, their positions stay aligned while their colours blend. `PARAM_COLOUR_START` sets the palette offset; each segment uses a different palette position.
 
 ### 2. Geometric Effects
 These effects use 2D or polar coordinates (if supported by your `DisplaySpec`).

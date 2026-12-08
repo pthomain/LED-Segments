@@ -26,6 +26,15 @@
 
 namespace LEDSegments {
 
+namespace {
+
+fract16 frameProgress(float frameIndex, float durationInFrames) {
+    if (durationInFrames <= 1 || frameIndex >= durationInFrames - 1) return 65535;
+    return static_cast<fract16>(frameIndex * 65535.0f / (durationInFrames - 1));
+}
+
+} // namespace
+
 Renderer::Renderer(
     const std::shared_ptr<DisplaySpec> &displaySpec,
     CRGB *outputArray
@@ -75,12 +84,7 @@ void Renderer::applyEffectOrTransition(
     for (auto segmentIndex = 0; segmentIndex < nbSegments; segmentIndex++) {
         auto segmentSize = displaySpec->segmentSize(layoutId, segmentIndex);
         if (segmentSize == 0) {
-            #ifdef DEBUG
-            Serial.print("No pixels for layout ");
-            Serial.print(displaySpec->config.layoutName(layoutId));
-            Serial.print(" at segmentIndex ");
-            Serial.println(segmentIndex);
-            #endif
+            // Disabled or empty segments are valid in partial layouts.
             continue;
         }
 
@@ -140,10 +144,17 @@ void Renderer::changeEffect(
 ) {
     if (!validateRenderables(effect, overlay, transition)) return;
 
-    if (!validateRenderables(this->effect, this->overlay, this->transition)) {
+    if (!validateRenderables(this->effect, this->overlay, this->transition)
+        || transition->context.durationInFrames == 0) {
         this->effect = effect;
         this->overlay = overlay;
         this->transition = transition;
+        effectFrameIndex = 0;
+        transitionStep = 0;
+        transitionDurationInFrames = 0;
+        pendingEffect.reset();
+        pendingOverlay.reset();
+        pendingTransition.reset();
     } else {
         transitionDurationInFrames = static_cast<float>(transition->context.durationInFrames);
         transitionStep = transitionDurationInFrames;
@@ -163,9 +174,22 @@ void Renderer::render() {
         return;
     }
 
+    const bool isTransitioning = transitionStep > 0;
+    const fract16 pendingEffectProgress = isTransitioning
+        ? frameProgress(pendingEffectFrameIndex, pendingEffect->context.durationInFrames)
+        : 0;
+    fract16 effectProgress = frameProgress(effectFrameIndex, effect->context.durationInFrames);
+
+    // Keep repeating geometry aligned while fading between palette colours.
+    if (isTransitioning
+        && effect->synchronizeProgressDuringTransition()
+        && pendingEffect->synchronizeProgressDuringTransition()
+        && effect->context.layoutId == pendingEffect->context.layoutId
+        && effect->context.mirror == pendingEffect->context.mirror) {
+        effectProgress = pendingEffectProgress;
+    }
+
     //Render main effect in outputArray
-    float effectDurationInFrames = static_cast<float>(effect->context.durationInFrames) + transitionDurationInFrames;
-    fract16 effectProgress = min(65535, (uint32_t)(effectFrameIndex * 65535 / effectDurationInFrames));
     effectFrameIndex++;
 
     flattenEffectAndOverlay(
@@ -176,12 +200,9 @@ void Renderer::render() {
     );
 
     //Return if no transition is running
-    if (transitionStep <= 0) return;
+    if (!isTransitioning) return;
 
     //Render pending effect in pendingOutputArray if transition is running
-    float pendingEffectDurationInFrames = static_cast<float>(pendingEffect->context.durationInFrames) +
-                                          transitionDurationInFrames;
-    fract16 pendingEffectProgress = min(65535, (uint32_t)(pendingEffectFrameIndex * 65535 / pendingEffectDurationInFrames));
     pendingEffectFrameIndex++;
 
     flattenEffectAndOverlay(
@@ -192,11 +213,15 @@ void Renderer::render() {
     );
 
     //Render transition in transitionOutputArray
-    const fract16 transitionPercent = 65535 - (uint32_t)(transitionStep * 65535 / transitionDurationInFrames);
-    const fract16 smoothedTransition = Interpolation::easeInOutQuad(transitionPercent);
+    const fract16 transitionPercent = frameProgress(
+        transitionDurationInFrames - transitionStep,
+        transitionDurationInFrames
+    );
+    const float smoothedProgress = Interpolation::easeInOutQuad(transitionPercent / 65535.0f);
+    const fract16 smoothedTransition = static_cast<fract16>(smoothedProgress * 65535.0f);
 
     applyEffectOrTransition<uint8_t>(
-        transition,
+        pendingTransition,
         segmentArray8.get(),
         outputArray,
         [&](uint16_t ledIndex, CRGB _, uint8_t toBeMixed) {
@@ -226,6 +251,9 @@ void Renderer::flattenEffectAndOverlay(
     fract16 progress,
     CRGB *effectOutputArray
 ) const {
+    // Partial layouts leave some physical LEDs unmapped; start every scene buffer black.
+    std::fill_n(effectOutputArray, displaySpec->nbLeds(), CRGB::Black);
+
     applyEffectOrTransition<CRGB>(
         effect,
         segmentArray.get(),

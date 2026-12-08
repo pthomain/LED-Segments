@@ -73,6 +73,9 @@ public:
 
     virtual WeightedOperations renderableOperations() = 0;
 
+    // Looping, progress-driven effects can share a phase during a crossfade.
+    virtual bool synchronizeProgressDuringTransition() const { return false; }
+
     RenderableOperation renderableOperation() {
         if (!_renderableOperationInitialised) {
             _renderableOperation = pickRandomWeightedItem(

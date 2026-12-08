@@ -45,8 +45,8 @@ class Renderer {
 
     float effectFrameIndex = 0.0f;
     float pendingEffectFrameIndex = 0.0f;
-    float transitionStep = -1.0f;
-    float transitionDurationInFrames = -1.0f;
+    float transitionStep = 0.0f;
+    float transitionDurationInFrames = 0.0f;
 
     static bool validateRenderables(
         const std::shared_ptr<Renderable<CRGB> > &effect,

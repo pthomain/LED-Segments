@@ -29,7 +29,12 @@ namespace LEDSegments {
 
 class GradientEffect : public Effect<GradientEffect> {
     const uint8_t colourStart;
-    const uint8_t variation8;
+    const int8_t variation8;
+
+    static int8_t randomDensityVariation(uint16_t range) {
+        const auto span = static_cast<uint8_t>(min(uint16_t{255}, range));
+        return static_cast<int8_t>(static_cast<int16_t>(random8(span)) - span / 2);
+    }
 
 public:
     static const uint8_t PARAM_COLOUR_START = 0;
@@ -37,12 +42,7 @@ public:
 
     explicit GradientEffect(const RenderableContext &context): Effect(context),
           colourStart(param(PARAM_COLOUR_START)),
-          variation8(
-              random8(
-                  127 - param(PARAM_DENSITY_VARIATION) / 2.0f,
-                  127 + param(PARAM_DENSITY_VARIATION) / 2.0f
-              ) - 127
-          ) {
+          variation8(randomDensityVariation(param(PARAM_DENSITY_VARIATION))) {
     }
 
     void fillSegmentArray(

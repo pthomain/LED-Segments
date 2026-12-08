@@ -94,9 +94,7 @@ namespace LEDSegments {
 
         void changeEffect(uint16_t effectDurationsInSecs) {
             const auto &config = _displaySpec->config;
-            const Palette &palette = probability(_displaySpec->chanceOfRainbow)
-                                         ? RAINBOW_PALETTE
-                                         : PALETTES[random8(PALETTES.size())];
+            const Palette &palette = _displaySpec->randomPalette();
 
             const auto &[effectLayoutId, effectFactory, effectMirror] = config.randomEffect();
             const auto &[transitionLayoutId, transitionFactory, transitionMirror] = config.randomTransition();

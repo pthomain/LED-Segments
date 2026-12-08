@@ -17,13 +17,13 @@ The page can also be hosted as static files; it requires an HTTP server because 
 
 ## Generate and preview
 
-- Adjust Base, Amplitude, Cycles and Phase independently for red, green and blue. Link RGB channels to edit them together.
-- Start with Classic or Ocean, choose a shared preset, or generate a random palette.
-- Traditional Christmas presets: Holly & Gold, Velvet Ribbon, Lantern Pine, Midnight Bells, Winter Berries and Christmas Eve. These recipes reproduce the approved two- and three-colour previews.
-- The dropdown has **Traditional Christmas**, **Scandi · Vibrant** and **Other** groups. Vibrant keeps Fir & Brass, Winter Dusk, and Juniper Mist unchanged. The five Other presets are Classic, Ocean, Candlelight, Frosted Night and Mulled Wine. The Muted presets, Birch & Stone, Nordic Linen and Rosewood have been removed.
-- Inspect the cyclic gradient, all 16 swatches, RGB sample curves, animated 35-LED strip and flowing noise field. Click a swatch to copy its hex value.
-- Pause animation for comparison. Reduced-motion preferences are respected.
-- The current palette is restored from browser storage on reload. Exact legacy saved selections of retired presets move to Fir & Brass (Vibrant); custom colours, custom names and deliberately imported palettes are preserved. Previously saved custom or imported documents, including former Muted, Birch & Stone, Nordic Linen and Rosewood colours, keep their coefficients. Import a cosine JSON palette to continue editing it.
+- The picker shows exactly the eleven palettes used by the app: three **Scandi · Vibrant**, six **Traditional Christmas**, Mulled Wine and Rainbow, plus **Custom palette**.
+- Rainbow has a 15% scene-selection chance; every other app palette has 8.5%. The app chooses one palette for each paired Ground/Sky scene. The picker labels and selected-palette note show these probabilities.
+- Fir & Brass (Vibrant) opens by default when there is no saved document. Adjust Base, Amplitude, Cycles and Phase independently for editable cosine palettes; link RGB channels to edit them together.
+- Rainbow contains the actual sixteen colours from FastLED's `CRGBPalette16(Rainbow_gp)`. It is fixed RGB data: its wave controls are hidden and disabled, with a fixed-palette notice. It has no fitted cosine coefficients.
+- **Find a new palette** opens an editable cosine palette; **Reset** opens the original cosine coefficients as Custom. Classic, Ocean, Candlelight and Frosted Night are hidden from the picker but remain canonical recipes for existing files and other app features, including Stars.
+- Inspect the cyclic gradient, all sixteen swatches, RGB sample curves, animated 35-LED strip and illustrative noise field. Click a swatch to copy its hex value. Pause animation for comparison; reduced-motion preferences are respected.
+- Browser storage restores both cosine and fixed documents. Existing custom names, colours, deliberately imported palettes and hidden or removed presets retain their data. Only exact legacy saved selections of the earlier retired cosine presets migrate to Fir & Brass (Vibrant).
 
 ## Export to LED-Segments
 
@@ -31,14 +31,17 @@ Choose **C++** to copy or download a named `LEDSegments::Palette` containing a `
 Include the exported header from your display specification and use the named palette in its palette selection.
 Generation happens in the browser: the colour data is 48 precomputed RGB bytes, with no cosine calculation per pixel. Exported headers use `#pragma once` and C++17 `inline const` to share one named palette across translation units.
 
-Choose **JSON** to save the coefficients, display name and generated entries. This matches PolarShader's cosine-palette document shape;
-imports validate coefficients and regenerate the entries so an old or edited entry array cannot disagree with the sliders.
-Raw palettes and complete PolarShader scene files are not coefficient documents and are not imported.
+Choose **JSON** to save and reload either supported document type:
+
+- `type: "cosine"`: name, coefficients and generated entries. This retains PolarShader's cosine-palette format; imports validate coefficients and recompute the entries.
+- `type: "fixed"`: name and exactly sixteen integer RGB triples in `entries`, with no coefficients. Imports preserve all 48 bytes and use the read-only coefficient view. Custom fixed palettes receive a generic fixed-RGB notice rather than being labelled Rainbow.
+
+Both types export the same ready-to-use C++ palette shape. Imports accept these palette documents; complete PolarShader scenes and unrelated raw formats are unsupported.
 
 ## Math and preview fidelity
 
 The generator was copied from PolarShader's `web/sketches/composer/palette.js` at commit `f31489c`, retaining its GPL-3.0-or-later license and Pierre Thomain's copyright.
-It uses Inigo Quilez's cosine-palette formula for each RGB channel:
+Editable cosine palettes use Inigo Quilez's formula for each RGB channel:
 
 ```text
 round(255 * clamp(a + b * cos(2 * PI * (c * t + d)), 0, 1))
@@ -59,13 +62,19 @@ They are explicit canonical recipes; the removed Muted recipes are not needed to
 Names ending in `(Vibrant)` identify their set in saved palettes and exports.
 
 Traditional Christmas adds six punchier two- and three-colour recipes with the exact coefficients and 16-entry RGB palettes used in the approved previews.
-All sets use the same cosine generator. Firmware consumes baked RGB values and performs no coefficient transformation at runtime.
+These recipes use the same cosine generator. Rainbow is separate fixed data, sampled natively from FastLED 3.10.3 (`FASTLED_VERSION = 3010003`) using `CRGBPalette16(Rainbow_gp)`, exactly as the library's `RAINBOW_PALETTE` is constructed. Its repeated RGB stops are preserved. Firmware consumes baked RGB values and performs no coefficient transformation at runtime.
 
 ## Keep firmware and website palettes in sync
 
 `web/palette-studio/model.js` is the canonical coefficient source for both the website and the shared firmware catalog.
 The twelve shared palettes comprise Candlelight, Frosted Night and Mulled Wine, three Vibrant Scandinavian palettes and six Traditional Christmas palettes.
-Classic and Ocean remain available as web-only presets.
+Classic and Ocean also remain canonical web recipes. Classic, Ocean, Candlelight and Frosted Night are hidden from the active picker; their stored or imported documents open as Custom with editable coefficients. The generated 12-palette firmware header and its 576 RGB bytes are unchanged by this picker update. Rainbow stays the existing library palette and is not added to that generated header.
+
+The visible IDs and scene weights in `APP_PRESETS`/`APP_PRESET_IDS` mirror
+`LED-Segments-Specs/src/lightbox/config/LightboxPaletteConfig.h`. When the app's
+active pool or probabilities change, update that metadata and its tests here.
+The canonical `PRESETS` recipes and generated catalog can contain additional
+palettes used by other app modes; hiding one is distinct from deleting its recipe.
 
 After changing a shared preset, run these commands from the repository root and include the regenerated header with the change:
 
@@ -96,7 +105,7 @@ npm test
 ```
 
 Tests use Node's built-in runner and require no downloaded dependencies. They cover full-byte parity with the source palette,
-clipping, fractional frequencies, coefficient validation, JSON round trips, C++ escaping, and cyclic FastLED sampling.
+clipping, fractional frequencies, coefficient validation, fixed RGB validation and byte preservation, both JSON formats, storage restoration, C++ escaping, the active app pool/weights, and cyclic FastLED sampling.
 
 ## GitHub Pages
 

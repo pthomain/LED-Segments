@@ -75,6 +75,31 @@ export const PRESETS = [
     } },
 ];
 
+// Fixed 16 samples of CRGBPalette16(Rainbow_gp), generated with FastLED 3.10.3.
+// This is the library RAINBOW_PALETTE, not the cosine Classic recipe.
+export const RAINBOW_PRESET = {
+    id: 'rainbow', name: 'Rainbow', type: 'fixed',
+    entries: [[255,0,0],[213,42,0],[171,85,0],[171,85,0],[171,171,0],[171,171,0],[0,255,0],[0,255,0],[0,171,85],[0,171,85],[0,0,255],[0,0,255],[85,0,171],[85,0,171],[171,0,85],[171,0,85]],
+};
+
+// Mirrors LED-Segments-Specs/src/lightbox/config/LightboxPaletteConfig.h.
+// Keep these visible IDs and weights aligned when the app's active pool changes.
+// Canonical PRESETS and StudioPalettes.h also retain recipes used outside that pool.
+export const APP_PRESET_IDS = [
+    ...SCANDI_VIBRANT_PRESET_IDS, ...TRADITIONAL_PRESET_IDS, 'mulled-wine', 'rainbow',
+];
+export const APP_PRESETS = APP_PRESET_IDS.map(id => {
+    const preset = id === 'rainbow' ? RAINBOW_PRESET : PRESETS.find(item => item.id === id);
+    if (!preset) throw new Error('Missing active app palette: ' + id);
+    return { ...preset, type: preset.type ?? 'cosine', weight: id === 'rainbow' ? 30 : 17 };
+});
+export const APP_PALETTE_TOTAL_WEIGHT = APP_PRESETS.reduce((sum, preset) => sum + preset.weight, 0);
+
+export function createPresetDocument(preset) {
+    return preset.type === 'fixed' ? createFixedPaletteDocument(preset.name, preset.entries)
+        : createPaletteDocument(preset.name, preset.coeffs);
+}
+
 // Used only to migrate exact saved selections; these are not visible or firmware presets.
 const RETIRED_PRESET_COEFFICIENTS = [
     { name: 'Deep Forest', coeffs: {
@@ -124,9 +149,18 @@ export function createPaletteDocument(name, coeffs) {
     return { type: 'cosine', name: normalizedName(name), coeffs: normalized, entries: cosinePaletteEntries(normalized) };
 }
 
+export function createFixedPaletteDocument(name, entries) {
+    validateEntries(entries);
+    return { type: 'fixed', name: normalizedName(name), entries: entries.map(rgb => rgb.slice()) };
+}
+
 // Storage provenance prevents deliberate imports from being treated as old preset selections.
+export function createStoredPaletteDocument(document) {
+    return { ...parsePaletteDocument(JSON.stringify(document)), paletteStudioStorageVersion: 2 };
+}
+
 export function createSavedPaletteDocument(name, coeffs) {
-    return { ...createPaletteDocument(name, coeffs), paletteStudioStorageVersion: 2 };
+    return createStoredPaletteDocument(createPaletteDocument(name, coeffs));
 }
 
 export function parsePaletteDocument(jsonString) {
@@ -134,18 +168,19 @@ export function parsePaletteDocument(jsonString) {
     let data;
     try { data = JSON.parse(jsonString); }
     catch (error) { throw new Error(`Invalid palette JSON: ${error.message}`); }
-    if (!data || typeof data !== 'object' || Array.isArray(data) || data.type !== 'cosine') {
-        throw new TypeError('Only cosine palette documents are supported.');
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !['cosine', 'fixed'].includes(data.type)) {
+        throw new TypeError('Only cosine or fixed palette documents are supported.');
     }
     if (typeof data.name !== 'string' || !data.name.trim()) throw new TypeError('Palette name is required.');
-    // Coefficients are authoritative: stale or untrusted baked entries are never used.
+    if (data.type === 'fixed') return createFixedPaletteDocument(data.name, data.entries);
+    // Cosine coefficients are authoritative; fixed palettes preserve their exact entries.
     return createPaletteDocument(data.name, data.coeffs);
 }
 
 // Only browser-storage restoration migrates retired presets; JSON imports stay unchanged.
 export function restoreSavedPalette(jsonString) {
     const document = parsePaletteDocument(jsonString);
-    if (JSON.parse(jsonString).paletteStudioStorageVersion === 2) return document;
+    if (document.type === 'fixed' || JSON.parse(jsonString).paletteStudioStorageVersion === 2) return document;
     const retired = RETIRED_PRESET_COEFFICIENTS.some(preset => preset.name === document.name
         && ['a', 'b', 'c', 'd'].every(key => document.coeffs[key].every((value, channel) => value === preset.coeffs[key][channel])));
     if (!retired) return document;
@@ -199,7 +234,11 @@ export function formatCppPalette(name, entries) {
 }
 
 export function getExport(name, coeffs, format) {
-    const document = createPaletteDocument(name, coeffs);
+    return getDocumentExport(createPaletteDocument(name, coeffs), format);
+}
+
+export function getDocumentExport(input, format) {
+    const document = parsePaletteDocument(JSON.stringify(input));
     const filename = paletteSlug(document.name);
     if (format === 'json') return { text: `${JSON.stringify(document, null, 2)}\n`, filename, mime: 'application/json;charset=utf-8' };
     if (format === 'cpp') return { text: formatCppPalette(document.name, document.entries), filename: filename.replace(/\.json$/, '.h'), mime: 'text/plain;charset=utf-8' };

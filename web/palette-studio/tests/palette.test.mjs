@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { cosinePaletteEntries, defaultCosineCoeffs } from '../palette.js';
 import { PRESETS, PRESET_GROUPS, SCANDI_VIBRANT_PRESET_IDS, TRADITIONAL_PRESET_IDS,
+    APP_PRESETS, APP_PRESET_IDS, APP_PALETTE_TOTAL_WEIGHT, RAINBOW_PRESET, createPresetDocument,
+    createFixedPaletteDocument, createStoredPaletteDocument, getDocumentExport,
     DEFAULT_NAME, COEFFICIENTS, validateCoeffs, createPaletteDocument, createSavedPaletteDocument,
     parsePaletteDocument, restoreSavedPalette, formatCppPalette, getExport, samplePalette } from '../model.js';
 
@@ -259,4 +261,69 @@ test('cyclic preview sampling uses high/low nibble semantics and byte wrapping',
     assert.throws(() => samplePalette(entries.slice(1), 0));
     assert.throws(() => samplePalette([new Array(3), ...entries.slice(1)], 0));
     assert.throws(() => formatCppPalette('Bad', entries.map(rgb => [rgb[0],rgb[1],256])));
+});
+
+// Actual installed FastLED3.10.3 CRGBPalette16(Rainbow_gp) native fixture.
+const FASTLED_RAINBOW = [[255,0,0],[213,42,0],[171,85,0],[171,85,0],[171,171,0],[171,171,0],[0,255,0],[0,255,0],[0,171,85],[0,171,85],[0,0,255],[0,0,255],[85,0,171],[85,0,171],[171,0,85],[171,0,85]];
+
+test('visible app pool contains exactly11 active palettes with current scene weights', () => {
+    assert.deepEqual(APP_PRESET_IDS, [...SCANDI_VIBRANT_PRESET_IDS, ...TRADITIONAL_PRESET_IDS, 'mulled-wine', 'rainbow']);
+    assert.equal(APP_PRESETS.length, 11);
+    assert.equal(new Set(APP_PRESETS.map(preset => preset.id)).size, 11);
+    assert.equal(APP_PALETTE_TOTAL_WEIGHT, 200);
+    assert.deepEqual(PRESET_GROUPS.map(group => APP_PRESETS.filter(preset => (preset.set ?? 'other') === group.id).length), [6,3,2]);
+    for (const preset of APP_PRESETS) {
+        assert.equal(preset.weight, preset.id === 'rainbow' ? 30 : 17);
+        assert.equal(preset.weight * 100 / APP_PALETTE_TOTAL_WEIGHT, preset.id === 'rainbow' ? 15 : 8.5);
+        if (preset.id !== 'rainbow') assert.deepEqual(preset.coeffs, PRESETS.find(item => item.id === preset.id).coeffs);
+    }
+    for (const id of ['classic','ocean','candlelight','frosted-night']) {
+        assert(!APP_PRESETS.some(preset => preset.id === id));
+        const canonical = PRESETS.find(preset => preset.id === id);
+        assert(canonical, 'Hidden recipes must remain canonical: ' + id);
+        const document = createPaletteDocument(canonical.name, canonical.coeffs);
+        assert.deepEqual(restoreSavedPalette(JSON.stringify(createStoredPaletteDocument(document))), document);
+    }
+});
+
+test('fixed Rainbow is the actual FastLED palette with no fitted cosine coefficients', () => {
+    assert.deepEqual(RAINBOW_PRESET.entries, FASTLED_RAINBOW);
+    const document = createPresetDocument(APP_PRESETS.find(preset => preset.id === 'rainbow'));
+    assert.deepEqual(Object.keys(document), ['type','name','entries']);
+    assert.equal(document.type, 'fixed');
+    assert.deepEqual(document.entries, FASTLED_RAINBOW);
+    assert.notDeepEqual(document.entries, CLASSIC);
+    document.entries[0][0] = 0;
+    assert.equal(RAINBOW_PRESET.entries[0][0], 255, 'Edits must not mutate canonical Rainbow samples');
+    assert.equal(createFixedPaletteDocument(' ', FASTLED_RAINBOW).name, DEFAULT_NAME);
+});
+
+test('fixed palettes round-trip JSON/C++ imports and browser storage byte-for-byte', () => {
+    const document = createFixedPaletteDocument('Rainbow', FASTLED_RAINBOW);
+    const exported = getDocumentExport(document, 'json');
+    assert.deepEqual(parsePaletteDocument(exported.text), document);
+    const saved = createStoredPaletteDocument(document);
+    assert.equal(saved.paletteStudioStorageVersion, 2);
+    assert.deepEqual(restoreSavedPalette(JSON.stringify(saved)), document);
+    const cpp = getDocumentExport(document, 'cpp');
+    const bytes = [...cpp.text.matchAll(/0x([0-9a-f]{6})/g)].flatMap(match => [0,2,4].map(offset => parseInt(match[1].slice(offset, offset+2),16)));
+    assert.deepEqual(bytes, FASTLED_RAINBOW.flat());
+    assert.equal(cpp.filename, 'rainbow.h');
+    assert.equal(exported.filename, 'rainbow.json');
+    const renamed = createFixedPaletteDocument('Deep Forest', FASTLED_RAINBOW);
+    assert.deepEqual(restoreSavedPalette(JSON.stringify(renamed)), renamed, 'Fixed documents bypass cosine-only legacy migration');
+    const withFakeCoefficients = {...document,coeffs:defaultCosineCoeffs()};
+    assert.deepEqual(parsePaletteDocument(JSON.stringify(withFakeCoefficients)), document);
+    assert.throws(() => getDocumentExport(document, 'glsl'));
+});
+
+test('fixed imports reject malformed entries instead of approximating or clipping them', () => {
+    for (const entries of [null, [], new Array(16), FASTLED_RAINBOW.slice(1),
+        [[256,0,0],...FASTLED_RAINBOW.slice(1)], [[-1,0,0],...FASTLED_RAINBOW.slice(1)],
+        [[1.5,0,0],...FASTLED_RAINBOW.slice(1)], [[1,2],...FASTLED_RAINBOW.slice(1)],
+        [[NaN,0,0],...FASTLED_RAINBOW.slice(1)]]) {
+        assert.throws(() => createFixedPaletteDocument('Bad', entries));
+        assert.throws(() => parsePaletteDocument(JSON.stringify({type:'fixed',name:'Bad',entries})));
+    }
+    assert.throws(() => parsePaletteDocument(JSON.stringify({type:'fixed',name:' ',entries:FASTLED_RAINBOW})));
 });

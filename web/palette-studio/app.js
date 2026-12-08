@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Pierre Thomain
 import { cosinePaletteEntries, defaultCosineCoeffs, paletteGradientCss } from './palette.js';
 import {
-    COEFFICIENTS, DEFAULT_NAME, PRESETS, PRESET_GROUPS, createSavedPaletteDocument, getExport,
-    parsePaletteDocument, restoreSavedPalette, samplePalette, validateCoeffs,
+    COEFFICIENTS, DEFAULT_NAME, APP_PRESETS, APP_PALETTE_TOTAL_WEIGHT, PRESET_GROUPS,
+    createPaletteDocument, createFixedPaletteDocument, createPresetDocument, createStoredPaletteDocument, getDocumentExport,
+    parsePaletteDocument, restoreSavedPalette, samplePalette,
 } from './model.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +12,7 @@ const STORAGE_KEY = 'led-segments.palette-studio.v1';
 const CHANNELS = ['Red', 'Green', 'Blue'];
 const CHANNEL_KEYS = ['r', 'g', 'b'];
 const CHANNEL_COLOURS = ['#ff777c', '#9de3a7', '#83baff'];
-let state = { name: DEFAULT_NAME, coeffs: defaultCosineCoeffs() };
+let state = createPresetDocument(APP_PRESETS[0]);
 let format = 'cpp';
 let entries = [];
 let controls = [];
@@ -30,18 +31,18 @@ try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
         const document = restoreSavedPalette(stored);
-        state = { name: document.name, coeffs: document.coeffs };
+        state = document;
     }
 } catch { /* A blocked or obsolete local store does not prevent editing. */ }
 
 function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(createSavedPaletteDocument(state.name, state.coeffs))); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(createStoredPaletteDocument(currentDocument()))); }
     catch { /* Downloads remain available when browser storage is disabled. */ }
 }
 
 function inferLinks() {
     for (const { key } of COEFFICIENTS) {
-        linked[key] = state.coeffs[key].every((value) => value === state.coeffs[key][0]);
+        linked[key] = state.type === 'cosine' && state.coeffs[key].every((value) => value === state.coeffs[key][0]);
     }
 }
 
@@ -59,6 +60,7 @@ function makeControls() {
         link.textContent = 'Link RGB';
         link.setAttribute('aria-label', `Link ${meta.title.toLowerCase()} RGB channels`);
         link.addEventListener('click', () => {
+            if (state.type !== 'cosine') return;
             linked[meta.key] = !linked[meta.key];
             if (linked[meta.key]) state.coeffs[meta.key].fill(state.coeffs[meta.key][0]);
             refresh();
@@ -93,7 +95,7 @@ function makeControls() {
                 input.step = meta.step;
             }
             const changeValue = (value) => {
-                if (!Number.isFinite(value)) return;
+                if (state.type !== 'cosine' || !Number.isFinite(value)) return;
                 const bounded = Math.min(meta.max, Math.max(meta.min, value));
                 if (linked[meta.key]) state.coeffs[meta.key].fill(bounded);
                 else state.coeffs[meta.key][channel] = bounded;
@@ -105,10 +107,11 @@ function makeControls() {
                 if (Number.isFinite(value) && value >= meta.min && value <= meta.max) changeValue(value);
             });
             number.addEventListener('change', () => {
+                if (state.type !== 'cosine') return;
                 changeValue(number.valueAsNumber);
                 number.value = state.coeffs[meta.key][channel];
             });
-            number.addEventListener('blur', () => { number.value = state.coeffs[meta.key][channel]; });
+            number.addEventListener('blur', () => { if (state.type === 'cosine') number.value = state.coeffs[meta.key][channel]; });
             row.append(label, slider, number);
             group.append(row);
             controls.push({ meta, channel, slider, number, link });
@@ -117,19 +120,41 @@ function makeControls() {
     }
 }
 
+function currentDocument() {
+    return state.type === 'fixed'
+        ? createFixedPaletteDocument(state.name, state.entries) : createPaletteDocument(state.name, state.coeffs);
+}
+
 function syncControls() {
+    const fixed = state.type === 'fixed';
+    $('coefficient-intro').hidden = fixed;
+    $('coefficient-controls').hidden = fixed;
+    $('fixed-palette-notice').hidden = !fixed;
     for (const { meta, channel, slider, number, link } of controls) {
+        slider.disabled = number.disabled = link.disabled = fixed;
+        if (fixed) continue;
         const value = state.coeffs[meta.key][channel];
         slider.value = value;
         if (document.activeElement !== number) number.value = value;
         link.setAttribute('aria-pressed', String(linked[meta.key]));
     }
-    const matching = PRESETS.find((preset) => JSON.stringify(preset.coeffs) === JSON.stringify(state.coeffs));
+    const matching = APP_PRESETS.find(preset => {
+        const document = createPresetDocument(preset);
+        return document.type === state.type && JSON.stringify(fixed ? document.entries : document.coeffs)
+            === JSON.stringify(fixed ? state.entries : state.coeffs);
+    });
+    $('fixed-palette-title').textContent = matching?.id === 'rainbow' ? 'Fixed FastLED palette' : 'Fixed RGB palette';
+    $('fixed-palette-description').textContent = (matching?.id === 'rainbow'
+        ? 'These are the original 16 Rainbow colours.' : 'These 16 RGB colours are fixed.')
+        + ' This palette has no cosine coefficients. Select another palette or find a new one to edit a wave.';
     $('preset-select').value = matching?.id ?? '';
+    $('scene-probability').textContent = matching
+        ? `Shared Ground/Sky scene chance: ${matching.weight * 100 / APP_PALETTE_TOTAL_WEIGHT}%`
+        : fixed ? 'Custom fixed palette' : 'Custom cosine palette';
 }
 
 function updateExport() {
-    $('export-code').value = getExport(state.name, state.coeffs, format).text;
+    $('export-code').value = getDocumentExport(currentDocument(), format).text;
     for (const button of document.querySelectorAll('[data-export]')) {
         button.setAttribute('aria-pressed', String(button.dataset.export === format));
     }
@@ -147,12 +172,12 @@ async function copyText(text, message) {
 }
 
 function refresh() {
-    entries = cosinePaletteEntries(state.coeffs);
+    entries = state.type === 'fixed' ? state.entries.map(rgb => rgb.slice()) : cosinePaletteEntries(state.coeffs);
     syncControls();
     $('palette-name').value = state.name;
     $('palette-gradient').style.background = paletteGradientCss(entries);
     $('palette-gradient').setAttribute('aria-label', `Looping gradient of ${state.name || DEFAULT_NAME}`);
-    $('palette-summary').textContent = '16 colours · 48 bytes';
+    $('palette-summary').textContent = `${state.type === 'fixed' ? 'Fixed' : 'Cosine'} palette · 16 colours · 48 bytes`;
     const swatches = entries.map((rgb, index) => {
         const hex = `#${rgb.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
         const button = document.createElement('button');
@@ -171,10 +196,14 @@ function refresh() {
     save();
 }
 
-function setPalette(name, coeffs) {
-    state = { name, coeffs: validateCoeffs(coeffs) };
+function setDocument(document) {
+    state = parsePaletteDocument(JSON.stringify(document));
     inferLinks();
     refresh();
+}
+
+function setPalette(name, coeffs) {
+    setDocument(createPaletteDocument(name, coeffs));
 }
 
 function drawCurves() {
@@ -279,16 +308,16 @@ $('preset-select').append(custom);
 for (const { id, name } of PRESET_GROUPS) {
     const group = document.createElement('optgroup');
     group.label = name;
-    for (const preset of PRESETS.filter(item => (item.set ?? 'other') === id)) {
+    for (const preset of APP_PRESETS.filter(item => (item.set ?? 'other') === id)) {
         const option = document.createElement('option');
-        option.value = preset.id; option.textContent = preset.name;
+        option.value = preset.id; option.textContent = `${preset.name} · ${preset.weight * 100 / APP_PALETTE_TOTAL_WEIGHT}%`;
         group.append(option);
     }
     $('preset-select').append(group);
 }
 $('preset-select').addEventListener('change', (event) => {
-    const preset = PRESETS.find((item) => item.id === event.target.value);
-    if (preset) { setPalette(preset.name, preset.coeffs); announce(`Loaded ${preset.name}.`); }
+    const preset = APP_PRESETS.find((item) => item.id === event.target.value);
+    if (preset) { setDocument(createPresetDocument(preset)); announce(`Loaded ${preset.name}.`); }
 });
 $('palette-name').addEventListener('input', (event) => {
     state.name = event.target.value;
@@ -303,10 +332,10 @@ $('randomize').addEventListener('click', () => {
         c: Array.from({ length: 3 }, () => random(.5, 2)),
         d: Array.from({ length: 3 }, () => random(0, 1)),
     };
-    setPalette(state.name, coeffs); announce('Generated a new palette.');
+    setPalette(state.type === 'fixed' ? DEFAULT_NAME : state.name, coeffs); announce('Generated a new editable cosine palette.');
 });
 $('reset').addEventListener('click', () => {
-    setPalette(DEFAULT_NAME, defaultCosineCoeffs()); announce('Restored the original rainbow.');
+    setPalette(DEFAULT_NAME, defaultCosineCoeffs()); announce('Opened the original cosine coefficients as a custom palette.');
 });
 $('toggle-animation').addEventListener('click', () => { playing = !playing; syncPlayback(); });
 document.addEventListener('visibilitychange', syncPlayback);
@@ -315,7 +344,7 @@ for (const button of document.querySelectorAll('[data-export]')) {
 }
 $('copy-export').addEventListener('click', () => copyText($('export-code').value, `Copied ${format === 'cpp' ? 'C++' : 'JSON'} export.`));
 $('download-export').addEventListener('click', () => {
-    const exported = getExport(state.name, state.coeffs, format);
+    const exported = getDocumentExport(currentDocument(), format);
     const url = URL.createObjectURL(new Blob([exported.text], { type: exported.mime }));
     const anchor = document.createElement('a');
     anchor.href = url; anchor.download = exported.filename;
@@ -328,7 +357,7 @@ $('import-file').addEventListener('change', async (event) => {
     if (!file) return;
     try {
         const imported = parsePaletteDocument(await file.text());
-        setPalette(imported.name, imported.coeffs); announce(`Loaded ${imported.name}.`);
+        setDocument(imported); announce(`Loaded ${imported.name}.`);
     } catch (error) { announce(error.message, true); }
     event.target.value = '';
 });

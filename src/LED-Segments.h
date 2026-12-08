@@ -22,6 +22,7 @@
 #include "effects/linear/fractal/FractalEffect.h"
 #include "effects/linear/gradient/GradientEffect.h"
 #include "effects/linear/noise/NoiseEffect.h"
+#include "effects/linear/ping/PingEffect.h"
 #include "effects/linear/rose/RoseEffect.h"
 #include "effects/linear/slide/SlideEffect.h"
 #include "effects/linear/swirl/SwirlEffect.h"

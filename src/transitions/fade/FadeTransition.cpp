@@ -33,7 +33,7 @@ void FadeTransition::fillSegmentArray(
     fract16 progress,
     unsigned long timeElapsedInMillis
 ) {
-    auto alpha = static_cast<uint8_t>(255.0f * progress);
+    const auto alpha = static_cast<uint8_t>((static_cast<uint32_t>(progress) * 255 + 32767) / 65535);
     ::memset(segmentArray, alpha, segmentSize * sizeof(uint8_t));
 }
 

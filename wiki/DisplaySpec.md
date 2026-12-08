@@ -110,3 +110,10 @@ PolarCoords toPolarCoords(uint16_t pixelIndex) const override {
     return { ... };
 }
 ```
+
+## Custom Palettes
+
+Override `const Palette &randomPalette() const` to choose a project's scene
+palettes. Return a reference to a palette with static lifetime. The default
+implementation preserves the existing `chanceOfRainbow` setting and shared
+palette pool; a spec override can restrict selection to its own palettes.

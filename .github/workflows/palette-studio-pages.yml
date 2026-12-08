@@ -5,6 +5,9 @@ on:
     branches: [master]
     paths:
       - 'web/palette-studio/**'
+      - 'tools/generate-studio-palettes.mjs'
+      - 'tools/test-studio-palettes.mjs'
+      - 'src/engine/palette/StudioPalettes.h'
       - '.github/workflows/palette-studio-pages.yml'
   workflow_dispatch:
 
@@ -35,6 +38,10 @@ jobs:
       - name: Test palette generation
         run: npm test
         working-directory: web/palette-studio
+      - name: Verify shared firmware palettes
+        run: |
+          node tools/generate-studio-palettes.mjs --check
+          node --test tools/test-studio-palettes.mjs
       - name: Stage static site
         run: |
           mkdir -p _site

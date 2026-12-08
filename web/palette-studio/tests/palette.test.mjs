@@ -40,7 +40,13 @@ test('metadata and all presets fit the source coefficient ranges', () => {
     const mono = createPaletteDocument('Mono', PRESETS.find(p => p.id === 'monochrome').coeffs);
     assert(mono.entries.every(([r,g,b]) => r === g && g === b));
     assert.notDeepEqual(createPaletteDocument('Ocean', PRESETS[1].coeffs).entries, CLASSIC);
-    const forest = createPaletteDocument('Deep Forest', PRESETS.find(p => p.id === 'deep-forest').coeffs);
+    const forestPreset = PRESETS.find(p => p.id === 'deep-forest');
+    assert.deepEqual(forestPreset.coeffs, {
+        a: [0.24, 0.37, 0.08], b: [0.16, 0.13, 0.01], c: [1, 1, 1], d: [0.5, 0, 0.5],
+    });
+    const forest = createPaletteDocument('Deep Forest', forestPreset.coeffs);
+    assert.deepEqual(forest.entries[0], [20, 128, 18]);
+    assert.deepEqual(forest.entries[8], [102, 61, 23]);
     assert(forest.entries.every(([r,g,b]) => r < 160 && g < 160 && b < 64));
     assert(forest.entries.some(([r,g,b]) => g > 2*r && g > 2*b));
     assert(forest.entries.some(([r,g,b]) => r > 1.5*g && g > 2*b));

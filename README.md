@@ -184,6 +184,8 @@ build_flags = -std=c++17
 
 Generate cosine palettes with live gradient, LED-strip, noise and RGB previews in the [Palette Studio](web/palette-studio/README.md). Export a ready-to-use `LEDSegments::Palette` header or a JSON document. The tool runs locally as static files with no dependencies or board connection.
 
+The six shared firmware palettes use the same canonical coefficients as the website. Follow the [palette synchronization commands](web/palette-studio/README.md#keep-firmware-and-website-palettes-in-sync) after editing a shared preset; CI blocks publication if the generated firmware catalog is stale.
+
 ```sh
 python3 -m http.server 8766 --bind 127.0.0.1 --directory web/palette-studio
 ```

@@ -18,7 +18,7 @@ The page can also be hosted as static files; it requires an HTTP server because 
 ## Generate and preview
 
 - Adjust Base, Amplitude, Cycles and Phase independently for red, green and blue. Link RGB channels to edit them together.
-- Start with Classic, Ocean, Ember, Monochrome or Deep Forest, or generate a random palette. Deep Forest blends pine and moss greens with earthy bark browns, without white.
+- Start with Classic, Ocean, Ember, Monochrome or Deep Forest, or generate a random palette. Deep Forest blends softened pine and moss greens with earthy bark browns, without white.
 - Christmas presets: Holly & Pine, Candy Cane, Candlelight, Frosted Night and Mulled Wine.
 - Inspect the cyclic gradient, all 16 swatches, RGB sample curves, animated 35-LED strip and flowing noise field. Click a swatch to copy its hex value.
 - Pause animation for comparison. Reduced-motion preferences are respected.
@@ -51,6 +51,33 @@ LED and noise previews sample those 16 entries using FastLED 3.10's byte interpo
 The CSS gradient shows the same stop positions with continuous browser interpolation. The noise field is an illustrative JavaScript value-noise study,
 not an emulation of FastLED's `inoise8`, Lightbox geometry, brightness calibration, or sparkle mask.
 
+## Keep firmware and website palettes in sync
+
+`web/palette-studio/model.js` is the canonical coefficient source for both the website and the shared firmware catalog.
+The six shared palettes are Deep Forest, Holly & Pine, Candy Cane, Candlelight, Frosted Night and Mulled Wine.
+Classic, Ocean, Ember and Monochrome remain available as web-only presets.
+
+After changing a shared preset, run these commands from the repository root and include the regenerated header with the change:
+
+```sh
+node tools/generate-studio-palettes.mjs
+node tools/generate-studio-palettes.mjs --check
+node --test tools/test-studio-palettes.mjs
+```
+
+The generator writes `src/engine/palette/StudioPalettes.h`, containing `LEDSegments::STUDIO_PALETTES` and six named palette references.
+It uses the same cosine helper as the website; there are no separate firmware coefficient overrides.
+Deep Forest's green endpoint is `(20, 128, 18)` and its brown endpoint remains `(102, 61, 23)` in both outputs.
+
+To sync a paired library checkout, choose its header path:
+
+```sh
+node tools/generate-studio-palettes.mjs --output /path/to/paired/LED-Segments/src/engine/palette/StudioPalettes.h
+```
+
+`--check` can also be combined with `--output` to verify that copy. Generation leaves an unchanged file untouched, preserving its timestamp.
+CI verifies freshness and all 288 RGB bytes across the six shared palettes before publishing the site, so a stale firmware catalog blocks deployment.
+
 ## Checks
 
 ```sh
@@ -63,6 +90,6 @@ clipping, fractional frequencies, coefficient validation, JSON round trips, C++ 
 
 ## GitHub Pages
 
-The `Publish Palette Studio` workflow tests and publishes the five runtime files whenever the studio or its workflow changes on `master`.
+The `Publish Palette Studio` workflow runs the web tests and shared firmware freshness/parity checks, then publishes the five runtime files whenever the studio, palette generator, generated header or workflow changes on `master`.
 It can also be run manually from GitHub Actions. GitHub Pages uses the Actions publishing source; the site lives at
 <https://pthomain.github.io/LED-Segments/>. Tests, package metadata and repository source files are not included in the deployed artifact.

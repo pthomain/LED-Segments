@@ -20,7 +20,7 @@ The page can also be hosted as static files; it requires an HTTP server because 
 - Adjust Base, Amplitude, Cycles and Phase independently for red, green and blue. Link RGB channels to edit them together.
 - Start with Classic or Ocean, choose a shared preset, or generate a random palette.
 - Seasonal presets: Candlelight, Frosted Night and Mulled Wine.
-- Scandinavian presets: Fir & Brass, Winter Dusk, Juniper Mist, Nordic Linen, Birch & Stone and Rosewood use muted green, blue-gray, linen, stone and rosewood tones.
+- The dropdown groups Fir & Brass, Winter Dusk, Juniper Mist, Nordic Linen, Birch & Stone and Rosewood into **Scandi · Muted** and **Scandi · Vibrant**. Muted keeps the original colours; Vibrant increases chroma and contrast. The remaining five presets are under **Other**.
 - Inspect the cyclic gradient, all 16 swatches, RGB sample curves, animated 35-LED strip and flowing noise field. Click a swatch to copy its hex value.
 - Pause animation for comparison. Reduced-motion preferences are respected.
 - The current palette is restored from browser storage on reload. Exact saved selections of retired presets move to Fir & Brass; custom colours, custom names and deliberately imported palettes are preserved. Import a cosine JSON palette to continue editing it.
@@ -52,10 +52,20 @@ LED and noise previews sample those 16 entries using FastLED 3.10's byte interpo
 The CSS gradient shows the same stop positions with continuous browser interpolation. The noise field is an illustrative JavaScript value-noise study,
 not an emulation of FastLED's `inoise8`, Lightbox geometry, brightness calibration, or sparkle mask.
 
+## Muted and Vibrant derivation
+
+`model.js` derives each Vibrant recipe once from its canonical Muted coefficients, using luminance weights `[0.2126, 0.7152, 0.0722]`.
+For weighted means `Ya` and `Yb`, it computes `aV = Ya + 1.6 * (a - Ya)` and `bV = 1.5 * (Yb + 1.6 * (b - Yb))`, rounded to six decimal places.
+The channel frequencies and phases must be shared across RGB; unsupported waves or out-of-range coefficients throw instead of being silently clipped.
+
+This preserves the base coefficients' weighted luminance and increases wave amplitude. Normal RGB sample clipping and byte rounding can change the displayed mean brightness.
+The six Vibrant palettes have higher average HSV saturation and a wider weighted-RGB luminance range than their Muted counterparts, with no entirely black or white entries.
+Names ending in `(Vibrant)` identify their set in saved palettes and exports. Firmware uses baked RGB values, so it performs no coefficient derivation at runtime.
+
 ## Keep firmware and website palettes in sync
 
 `web/palette-studio/model.js` is the canonical coefficient source for both the website and the shared firmware catalog.
-The nine shared palettes are Candlelight, Frosted Night, Mulled Wine, Fir & Brass, Winter Dusk, Juniper Mist, Nordic Linen, Birch & Stone and Rosewood.
+The fifteen shared palettes comprise Candlelight, Frosted Night and Mulled Wine plus six Muted/Vibrant Scandinavian pairs.
 Classic and Ocean remain available as web-only presets.
 
 After changing a shared preset, run these commands from the repository root and include the regenerated header with the change:
@@ -66,9 +76,9 @@ node tools/generate-studio-palettes.mjs --check
 node --test tools/test-studio-palettes.mjs
 ```
 
-The generator writes `src/engine/palette/StudioPalettes.h`, containing `LEDSegments::STUDIO_PALETTES` and nine named palette references.
+The generator writes `src/engine/palette/StudioPalettes.h`, containing `LEDSegments::STUDIO_PALETTES` and fifteen named palette references.
 It uses the same cosine helper as the website; there are no separate firmware coefficient overrides.
-The six Scandinavian presets keep their muted sampled RGB values identical between the website and firmware.
+The original Muted IDs, names and RGB bytes remain unchanged. `STUDIO_SCANDI_MUTED_PALETTES` and `STUDIO_SCANDI_VIBRANT_PALETTES` are each `std::array<const Palette*, 6>` groups referencing the catalog, without duplicating RGB storage.
 
 To sync a paired library checkout, choose its header path:
 
@@ -77,7 +87,7 @@ node tools/generate-studio-palettes.mjs --output /path/to/paired/LED-Segments/sr
 ```
 
 `--check` can also be combined with `--output` to verify that copy. Generation leaves an unchanged file untouched, preserving its timestamp.
-CI verifies freshness and all 432 RGB bytes across the nine shared palettes before publishing the site, so a stale firmware catalog blocks deployment.
+CI verifies freshness and all 720 RGB bytes across the fifteen shared palettes before publishing the site, so a stale firmware catalog blocks deployment.
 
 ## Checks
 

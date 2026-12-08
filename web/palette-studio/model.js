@@ -12,6 +12,17 @@ export const COEFFICIENTS = [
     { key: 'd', title: 'Phase', description: 'Starting position of each channel in its cycle.', min: 0, max: 1, step: 0.01 },
 ];
 
+export const SCANDI_MUTED_PRESET_IDS = [
+    'fir-and-brass', 'winter-dusk', 'juniper-mist',
+    'nordic-linen', 'birch-and-stone', 'rosewood',
+];
+export const SCANDI_VIBRANT_PRESET_IDS = SCANDI_MUTED_PRESET_IDS.map(id => id + '-vibrant');
+export const PRESET_GROUPS = [
+    { id: 'muted', name: 'Scandi · Muted' },
+    { id: 'vibrant', name: 'Scandi · Vibrant' },
+    { id: 'other', name: 'Other' },
+];
+
 export const PRESETS = [
     { id: 'classic', name: 'Classic', coeffs: defaultCosineCoeffs() },
     { id: 'ocean', name: 'Ocean', coeffs: {
@@ -26,25 +37,50 @@ export const PRESETS = [
     { id: 'mulled-wine', name: 'Mulled Wine', coeffs: {
         a: [0.65, 0.43, 0.38], b: [0.35, 0.43, 0.25], c: [1, 1, 1], d: [0, 0, 0.1],
     } },
-    { id: 'fir-and-brass', name: 'Fir & Brass', coeffs: {
+    { id: 'fir-and-brass', name: 'Fir & Brass', set: 'muted', coeffs: {
         a: [0.34, 0.40, 0.20], b: [0.26, 0.13, 0.07], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
     } },
-    { id: 'winter-dusk', name: 'Winter Dusk', coeffs: {
+    { id: 'winter-dusk', name: 'Winter Dusk', set: 'muted', coeffs: {
         a: [0.255, 0.33, 0.375], b: [0.155, 0.165, 0.145], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
     } },
-    { id: 'juniper-mist', name: 'Juniper Mist', coeffs: {
+    { id: 'juniper-mist', name: 'Juniper Mist', set: 'muted', coeffs: {
         a: [0.27, 0.35, 0.29], b: [0.09, 0.10, 0.075], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
     } },
-    { id: 'nordic-linen', name: 'Nordic Linen', coeffs: {
+    { id: 'nordic-linen', name: 'Nordic Linen', set: 'muted', coeffs: {
         a: [0.52, 0.43, 0.29], b: [0.13, 0.13, 0.10], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
     } },
-    { id: 'birch-and-stone', name: 'Birch & Stone', coeffs: {
+    { id: 'birch-and-stone', name: 'Birch & Stone', set: 'muted', coeffs: {
         a: [0.40, 0.38, 0.32], b: [0.12, 0.11, 0.08], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
     } },
-    { id: 'rosewood', name: 'Rosewood', coeffs: {
+    { id: 'rosewood', name: 'Rosewood', set: 'muted', coeffs: {
         a: [0.43, 0.30, 0.29], b: [0.12, 0.10, 0.075], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
     } },
 ];
+
+// Mix coefficient chroma only when every channel shares the same wave.
+export function deriveVibrantScandiCoeffs(input) {
+    const source = validateCoeffs(input);
+    if (!source.c.every(value => value === source.c[0]) || !source.d.every(value => value === source.d[0])) {
+        throw new RangeError('Vibrant derivation requires shared RGB cycles and phases.');
+    }
+    const weights = [0.2126, 0.7152, 0.0722];
+    const luma = values => values.reduce((sum, value, channel) => sum + value * weights[channel], 0);
+    const ya = luma(source.a), yb = luma(source.b);
+    const round6 = value => Math.round(value * 1e6) / 1e6;
+    return validateCoeffs({
+        a: source.a.map(value => round6(ya + 1.6 * (value - ya))),
+        b: source.b.map(value => round6(1.5 * (yb + 1.6 * (value - yb)))),
+        c: source.c.slice(), d: source.d.slice(),
+    });
+}
+
+// Derive once from canonical Muted recipes; firmware consumes only baked RGB entries.
+for (const id of SCANDI_MUTED_PRESET_IDS) {
+    const muted = PRESETS.find(preset => preset.id === id);
+    if (!muted || muted.set !== 'muted') throw new Error('Missing Muted Scandinavian preset: ' + id);
+    PRESETS.push({ id: id + '-vibrant', name: muted.name + ' (Vibrant)', set: 'vibrant',
+        coeffs: deriveVibrantScandiCoeffs(muted.coeffs) });
+}
 
 // Used only to migrate exact saved selections; these are not visible or firmware presets.
 const RETIRED_PRESET_COEFFICIENTS = [

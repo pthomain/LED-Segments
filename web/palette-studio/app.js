@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pierre Thomain
 import { cosinePaletteEntries, defaultCosineCoeffs, paletteGradientCss } from './palette.js';
 import {
-    COEFFICIENTS, DEFAULT_NAME, PRESETS, createSavedPaletteDocument, getExport,
+    COEFFICIENTS, DEFAULT_NAME, PRESETS, PRESET_GROUPS, createSavedPaletteDocument, getExport,
     parsePaletteDocument, restoreSavedPalette, samplePalette, validateCoeffs,
 } from './model.js';
 
@@ -276,10 +276,15 @@ makeControls();
 const custom = document.createElement('option');
 custom.value = ''; custom.textContent = 'Custom palette';
 $('preset-select').append(custom);
-for (const preset of PRESETS) {
-    const option = document.createElement('option');
-    option.value = preset.id; option.textContent = preset.name;
-    $('preset-select').append(option);
+for (const { id, name } of PRESET_GROUPS) {
+    const group = document.createElement('optgroup');
+    group.label = name;
+    for (const preset of PRESETS.filter(item => (item.set ?? 'other') === id)) {
+        const option = document.createElement('option');
+        option.value = preset.id; option.textContent = preset.name;
+        group.append(option);
+    }
+    $('preset-select').append(group);
 }
 $('preset-select').addEventListener('change', (event) => {
     const preset = PRESETS.find((item) => item.id === event.target.value);

@@ -2,9 +2,26 @@
 // Copyright (C) 2026 Pierre Thomain
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { cosinePaletteEntries, defaultCosineCoeffs } from '../palette.js';
-import { PRESETS, DEFAULT_NAME, COEFFICIENTS, validateCoeffs, createPaletteDocument, createSavedPaletteDocument,
+import { PRESETS, PRESET_GROUPS, SCANDI_MUTED_PRESET_IDS, SCANDI_VIBRANT_PRESET_IDS, deriveVibrantScandiCoeffs,
+    DEFAULT_NAME, COEFFICIENTS, validateCoeffs, createPaletteDocument, createSavedPaletteDocument,
     parsePaletteDocument, restoreSavedPalette, formatCppPalette, getExport, samplePalette } from '../model.js';
+
+// RGB hashes captured before adding Vibrant variants.
+const ORIGINAL_RGB_HASHES = {
+    "classic": "530e0ba4a1c4a7e154cf72c90f7c9a155f47daf3ccc2f968b00436321ff5aefe",
+    "ocean": "64408317a91e73d9241e7dba89012c7e55de75e6b55177826f96d8277e39efe3",
+    "candlelight": "5a09ac75cb25a6b71bf331947399215ce3d0264cdd831983f5d3c6a1d87fdce6",
+    "frosted-night": "9ba43e2bdda55f4e9fa01492aef9ba2168a437e690f358aec66fe1afe6c197b4",
+    "mulled-wine": "d32aadb3b78ff08db4716b4a1f12676cd69b31c90592305bb117f94d9913c053",
+    "fir-and-brass": "78e9cf64d9a04c78a9933ca0b9fc784d9b880ad22f3f9468607fd486f34039b0",
+    "winter-dusk": "731f6d390540d5c07a904dc18ae979dfcdd3cbbdfe8b2ed2cdb6ad1cfa6a8c25",
+    "juniper-mist": "434c8c1bdeb8e0ac3f3712117032cb87ee70b7339658edd4a9be154ffb87a86c",
+    "nordic-linen": "aa2033826e3fbb6c2a5636ae331718e874ce49fbe98700bceb6373287b72039d",
+    "birch-and-stone": "36510e9f0e0099b5cc4ae6e7540645af54f4d48d0dba1181250750882e847e41",
+    "rosewood": "64cc76753db86ec18d1f29f9a7bd32b4948f74d666fb8d18501b334debafa7aa"
+};
 
 // Full 48-byte fixture from PolarShader's original default generator.
 const CLASSIC = [
@@ -36,8 +53,10 @@ test('metadata, removals and Scandinavian presets match the accepted recipes', (
     assert.deepEqual(COEFFICIENTS.map(({key,min,max,step}) => [key,min,max,step]),
         [['a',0,1,0.01],['b',0,1,0.01],['c',0,4,0.01],['d',0,1,0.01]]);
     assert.deepEqual(PRESETS.map(p => p.name), ['Classic','Ocean','Candlelight','Frosted Night','Mulled Wine',
-        'Fir & Brass','Winter Dusk','Juniper Mist','Nordic Linen','Birch & Stone','Rosewood']);
-    assert.equal(new Set(PRESETS.map(preset => preset.id)).size, 11);
+        'Fir & Brass','Winter Dusk','Juniper Mist','Nordic Linen','Birch & Stone','Rosewood',
+        'Fir & Brass (Vibrant)','Winter Dusk (Vibrant)','Juniper Mist (Vibrant)',
+        'Nordic Linen (Vibrant)','Birch & Stone (Vibrant)','Rosewood (Vibrant)']);
+    assert.equal(new Set(PRESETS.map(preset => preset.id)).size, 17);
     for (const id of ['deep-forest','ember','monochrome','candy-cane','holly-and-pine']) {
         assert(!PRESETS.some(preset => preset.id === id));
     }
@@ -59,6 +78,73 @@ test('metadata, removals and Scandinavian presets match the accepted recipes', (
         assert.deepEqual(entries[8], high);
         assert(entries.every(rgb => rgb.every(value => value > 0 && value < 180)));
     }
+});
+
+test('all original Muted and Other palette RGB bytes remain exact', () => {
+    for (const [id, expected] of Object.entries(ORIGINAL_RGB_HASHES)) {
+        const preset = PRESETS.find(item => item.id === id);
+        const entries = createPaletteDocument(preset.name, preset.coeffs).entries;
+        const actual = createHash('sha256').update(Uint8Array.from(entries.flat())).digest('hex');
+        assert.equal(actual, expected, 'Original RGB bytes changed: ' + id);
+    }
+});
+
+test('Scandinavian sets have six clear pairs with stronger Vibrant saturation and contrast', () => {
+    assert.deepEqual(PRESET_GROUPS, [
+        { id:'muted', name:'Scandi · Muted' },
+        { id:'vibrant', name:'Scandi · Vibrant' },
+        { id:'other', name:'Other' },
+    ]);
+    assert.deepEqual(SCANDI_MUTED_PRESET_IDS, ['fir-and-brass','winter-dusk','juniper-mist',
+        'nordic-linen','birch-and-stone','rosewood']);
+    assert.deepEqual(SCANDI_VIBRANT_PRESET_IDS, SCANDI_MUTED_PRESET_IDS.map(id => id + '-vibrant'));
+    assert.deepEqual(PRESET_GROUPS.map(group => PRESETS.filter(preset => (preset.set ?? 'other') === group.id).length), [6,6,5]);
+    const weights = [0.2126,0.7152,0.0722];
+    const luma = rgb => rgb.reduce((sum,value,channel) => sum + value * weights[channel], 0);
+    const contrast = entries => {
+        const values = entries.map(luma);
+        return Math.max(...values) - Math.min(...values);
+    };
+    const meanSaturation = entries => entries.reduce((sum,rgb) => {
+        const maximum = Math.max(...rgb), minimum = Math.min(...rgb);
+        return sum + (maximum ? (maximum - minimum) / maximum : 0);
+    }, 0) / entries.length;
+    for (const id of SCANDI_MUTED_PRESET_IDS) {
+        const muted = PRESETS.find(preset => preset.id === id);
+        const vibrant = PRESETS.find(preset => preset.id === id + '-vibrant');
+        assert.equal(muted.set, 'muted');
+        assert.equal(vibrant.set, 'vibrant');
+        assert.equal(vibrant.name, muted.name + ' (Vibrant)');
+        assert.deepEqual(vibrant.coeffs, deriveVibrantScandiCoeffs(muted.coeffs));
+        assert.deepEqual(vibrant.coeffs.c, muted.coeffs.c);
+        assert.deepEqual(vibrant.coeffs.d, muted.coeffs.d);
+        assert(Math.abs(luma(vibrant.coeffs.a) - luma(muted.coeffs.a)) < 1e-6);
+        assert(Math.abs(luma(vibrant.coeffs.b) - 1.5 * luma(muted.coeffs.b)) < 1e-6);
+        for (const value of [...vibrant.coeffs.a, ...vibrant.coeffs.b]) {
+            assert.equal(value, Math.round(value * 1e6) / 1e6);
+        }
+        const mutedEntries = createPaletteDocument(muted.name, muted.coeffs).entries;
+        const vibrantEntries = createPaletteDocument(vibrant.name, vibrant.coeffs).entries;
+        assert(meanSaturation(vibrantEntries) > meanSaturation(mutedEntries), id + ' saturation');
+        assert(contrast(vibrantEntries) > contrast(mutedEntries), id + ' contrast');
+        assert(vibrantEntries.every(rgb => !rgb.every(value => value === 0) && !rgb.every(value => value === 255)));
+    }
+    assert.deepEqual(PRESETS.find(preset => preset.id === 'fir-and-brass-vibrant').coeffs, {
+        a:[0.320318,0.416318,0.096318], b:[0.486025,0.174025,0.030025], c:[1,1,1], d:[0.5,0.5,0.5],
+    });
+});
+
+test('Vibrant derivation rejects unsupported waves or out-of-range coefficients without clipping', () => {
+    const preset = PRESETS.find(item => item.id === 'fir-and-brass');
+    const original = structuredClone(preset.coeffs);
+    assert.deepEqual(validateCoeffs(deriveVibrantScandiCoeffs(preset.coeffs)), deriveVibrantScandiCoeffs(preset.coeffs));
+    assert.deepEqual(preset.coeffs, original);
+    const cycles = structuredClone(original); cycles.c[1] = 1.1;
+    assert.throws(() => deriveVibrantScandiCoeffs(cycles), /shared RGB cycles and phases/);
+    const phases = structuredClone(original); phases.d[2] = 0.51;
+    assert.throws(() => deriveVibrantScandiCoeffs(phases), /shared RGB cycles and phases/);
+    const outside = structuredClone(original); outside.a = [0,1,0];
+    assert.throws(() => deriveVibrantScandiCoeffs(outside), /Coefficient a must be between/);
 });
 
 test('only exact retired saved selections migrate; custom palettes and imports remain intact', () => {

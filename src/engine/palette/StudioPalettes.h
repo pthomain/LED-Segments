@@ -11,7 +11,7 @@
 
 namespace LEDSegments {
 
-inline const std::array<Palette, 9> STUDIO_PALETTES = {{
+inline const std::array<Palette, 15> STUDIO_PALETTES = {{
     // candlelight
     Palette(
         CRGBPalette16(
@@ -101,6 +101,66 @@ inline const std::array<Palette, 9> STUDIO_PALETTES = {{
             0x6e4d4a, 0x624343, 0x583a3c, 0x513538
         ),
         "Rosewood"
+    ),
+    // fir-and-brass-vibrant
+    Palette(
+        CRGBPalette16(
+            0x003e11, 0x004111, 0x004b13, 0x225916,
+            0x526a19, 0x817b1b, 0xa98a1e, 0xc49320,
+            0xce9720, 0xc49320, 0xa98a1e, 0x817b1b,
+            0x526a19, 0x225916, 0x004b13, 0x004111
+        ),
+        "Fir & Brass (Vibrant)"
+    ),
+    // winter-dusk-vibrant
+    Palette(
+        CRGBPalette16(
+            0x001635, 0x021b39, 0x0f2944, 0x213e55,
+            0x375668, 0x4e6f7c, 0x60838d, 0x6d9198,
+            0x71969c, 0x6d9198, 0x60838d, 0x4e6f7c,
+            0x375668, 0x213e55, 0x0f2944, 0x021b39
+        ),
+        "Winter Dusk (Vibrant)"
+    ),
+    // juniper-mist-vibrant
+    Palette(
+        CRGBPalette16(
+            0x1b352c, 0x1d382e, 0x254133, 0x2f4e3b,
+            0x3c5d44, 0x496b4d, 0x537855, 0x5a815a,
+            0x5d845c, 0x5a815a, 0x537855, 0x496b4d,
+            0x3c5d44, 0x2f4e3b, 0x254133, 0x1d382e
+        ),
+        "Juniper Mist (Vibrant)"
+    ),
+    // nordic-linen-vibrant
+    Palette(
+        CRGBPalette16(
+            0x5f3a13, 0x633e16, 0x6d491d, 0x7e5927,
+            0x916c33, 0xa47f3f, 0xb5904a, 0xbf9b51,
+            0xc39e53, 0xbf9b51, 0xb5904a, 0xa47f3f,
+            0x916c33, 0x7e5927, 0x6d491d, 0x633e16
+        ),
+        "Nordic Linen (Vibrant)"
+    ),
+    // birch-and-stone-vibrant
+    Palette(
+        CRGBPalette16(
+            0x393731, 0x3d3a33, 0x474338, 0x57513f,
+            0x696148, 0x7c7152, 0x8b7f59, 0x96885e,
+            0x998b60, 0x96885e, 0x8b7f59, 0x7c7152,
+            0x696148, 0x57513f, 0x474338, 0x3d3a33
+        ),
+        "Birch & Stone (Vibrant)"
+    ),
+    // rosewood-vibrant
+    Palette(
+        CRGBPalette16(
+            0x4b232e, 0x4f2630, 0x5a2e34, 0x6a3a3c,
+            0x7d4844, 0x91574d, 0xa16354, 0xac6b59,
+            0xaf6e5b, 0xac6b59, 0xa16354, 0x91574d,
+            0x7d4844, 0x6a3a3c, 0x5a2e34, 0x4f2630
+        ),
+        "Rosewood (Vibrant)"
     )
 }};
 
@@ -113,5 +173,29 @@ inline const Palette &STUDIO_JUNIPER_MIST_PALETTE = STUDIO_PALETTES[5];
 inline const Palette &STUDIO_NORDIC_LINEN_PALETTE = STUDIO_PALETTES[6];
 inline const Palette &STUDIO_BIRCH_AND_STONE_PALETTE = STUDIO_PALETTES[7];
 inline const Palette &STUDIO_ROSEWOOD_PALETTE = STUDIO_PALETTES[8];
+inline const Palette &STUDIO_FIR_AND_BRASS_VIBRANT_PALETTE = STUDIO_PALETTES[9];
+inline const Palette &STUDIO_WINTER_DUSK_VIBRANT_PALETTE = STUDIO_PALETTES[10];
+inline const Palette &STUDIO_JUNIPER_MIST_VIBRANT_PALETTE = STUDIO_PALETTES[11];
+inline const Palette &STUDIO_NORDIC_LINEN_VIBRANT_PALETTE = STUDIO_PALETTES[12];
+inline const Palette &STUDIO_BIRCH_AND_STONE_VIBRANT_PALETTE = STUDIO_PALETTES[13];
+inline const Palette &STUDIO_ROSEWOOD_VIBRANT_PALETTE = STUDIO_PALETTES[14];
+
+inline const std::array<const Palette*, 6> STUDIO_SCANDI_MUTED_PALETTES = {{
+    &STUDIO_FIR_AND_BRASS_PALETTE,
+    &STUDIO_WINTER_DUSK_PALETTE,
+    &STUDIO_JUNIPER_MIST_PALETTE,
+    &STUDIO_NORDIC_LINEN_PALETTE,
+    &STUDIO_BIRCH_AND_STONE_PALETTE,
+    &STUDIO_ROSEWOOD_PALETTE,
+}};
+
+inline const std::array<const Palette*, 6> STUDIO_SCANDI_VIBRANT_PALETTES = {{
+    &STUDIO_FIR_AND_BRASS_VIBRANT_PALETTE,
+    &STUDIO_WINTER_DUSK_VIBRANT_PALETTE,
+    &STUDIO_JUNIPER_MIST_VIBRANT_PALETTE,
+    &STUDIO_NORDIC_LINEN_VIBRANT_PALETTE,
+    &STUDIO_BIRCH_AND_STONE_VIBRANT_PALETTE,
+    &STUDIO_ROSEWOOD_VIBRANT_PALETTE,
+}};
 
 } // namespace LEDSegments

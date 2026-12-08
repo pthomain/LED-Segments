@@ -4,11 +4,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { PRESETS, createPaletteDocument } from '../web/palette-studio/model.js';
+import { PRESETS, SCANDI_MUTED_PRESET_IDS, SCANDI_VIBRANT_PRESET_IDS, createPaletteDocument } from '../web/palette-studio/model.js';
 
 const STUDIO_PRESET_IDS = [
     'candlelight', 'frosted-night', 'mulled-wine', 'fir-and-brass', 'winter-dusk',
     'juniper-mist', 'nordic-linen', 'birch-and-stone', 'rosewood',
+    ...SCANDI_VIBRANT_PRESET_IDS,
 ];
 
 export const STUDIO_HEADER_URL = new URL('../src/engine/palette/StudioPalettes.h', import.meta.url);
@@ -48,6 +49,15 @@ export function generateStudioPalettesHeader() {
     for (const [index, preset] of presets.entries()) {
         const name = 'STUDIO_' + preset.id.toUpperCase().replaceAll('-', '_') + '_PALETTE';
         lines.push('inline const Palette &' + name + ' = STUDIO_PALETTES[' + index + '];');
+    }
+    for (const [set, ids] of [['MUTED', SCANDI_MUTED_PRESET_IDS], ['VIBRANT', SCANDI_VIBRANT_PRESET_IDS]]) {
+        lines.push('', 'inline const std::array<const Palette*, ' + ids.length + '> STUDIO_SCANDI_' + set + '_PALETTES = {{');
+        for (const id of ids) {
+            if (!presets.some(preset => preset.id === id)) throw new Error('Missing catalog group member: ' + id);
+            const name = 'STUDIO_' + id.toUpperCase().replaceAll('-', '_') + '_PALETTE';
+            lines.push('    &' + name + ',');
+        }
+        lines.push('}};');
     }
     lines.push('', '} // namespace LEDSegments', '');
     return lines.join('\n');

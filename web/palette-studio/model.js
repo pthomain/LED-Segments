@@ -17,21 +17,6 @@ export const PRESETS = [
     { id: 'ocean', name: 'Ocean', coeffs: {
         a: [0.2, 0.5, 0.6], b: [0.2, 0.4, 0.3], c: [1, 1, 1], d: [0.2, 0.1, 0],
     } },
-    { id: 'ember', name: 'Ember', coeffs: {
-        a: [0.6, 0.25, 0.08], b: [0.4, 0.25, 0.08], c: [1, 1, 1], d: [0, 0.1, 0.2],
-    } },
-    { id: 'monochrome', name: 'Monochrome', coeffs: {
-        a: [0.5, 0.5, 0.5], b: [0.5, 0.5, 0.5], c: [1, 1, 1], d: [0, 0, 0],
-    } },
-    { id: 'deep-forest', name: 'Deep Forest', coeffs: {
-        a: [0.24, 0.37, 0.08], b: [0.16, 0.13, 0.01], c: [1, 1, 1], d: [0.5, 0, 0.5],
-    } },
-    { id: 'holly-and-pine', name: 'Holly & Pine', coeffs: {
-        a: [0, 0, 0], b: [1, 0.6, 0.04], c: [1, 1, 1], d: [0, 0.5, 0.5],
-    } },
-    { id: 'candy-cane', name: 'Candy Cane', coeffs: {
-        a: [1, 0.5, 0.5], b: [0, 1, 1], c: [2, 2, 2], d: [0, 0, 0],
-    } },
     { id: 'candlelight', name: 'Candlelight', coeffs: {
         a: [1, 0.65, 0.4], b: [0, 0.32, 0.38], c: [1, 1, 1], d: [0, 0, 0],
     } },
@@ -46,6 +31,37 @@ export const PRESETS = [
     } },
     { id: 'winter-dusk', name: 'Winter Dusk', coeffs: {
         a: [0.255, 0.33, 0.375], b: [0.155, 0.165, 0.145], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    } },
+    { id: 'juniper-mist', name: 'Juniper Mist', coeffs: {
+        a: [0.27, 0.35, 0.29], b: [0.09, 0.10, 0.075], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    } },
+    { id: 'nordic-linen', name: 'Nordic Linen', coeffs: {
+        a: [0.52, 0.43, 0.29], b: [0.13, 0.13, 0.10], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    } },
+    { id: 'birch-and-stone', name: 'Birch & Stone', coeffs: {
+        a: [0.40, 0.38, 0.32], b: [0.12, 0.11, 0.08], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    } },
+    { id: 'rosewood', name: 'Rosewood', coeffs: {
+        a: [0.43, 0.30, 0.29], b: [0.12, 0.10, 0.075], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    } },
+];
+
+// Used only to migrate exact saved selections; these are not visible or firmware presets.
+const RETIRED_PRESET_COEFFICIENTS = [
+    { name: 'Deep Forest', coeffs: {
+        a: [0.24, 0.37, 0.08], b: [0.16, 0.13, 0.01], c: [1, 1, 1], d: [0.5, 0, 0.5],
+    } },
+    { name: 'Ember', coeffs: {
+        a: [0.6, 0.25, 0.08], b: [0.4, 0.25, 0.08], c: [1, 1, 1], d: [0, 0.1, 0.2],
+    } },
+    { name: 'Monochrome', coeffs: {
+        a: [0.5, 0.5, 0.5], b: [0.5, 0.5, 0.5], c: [1, 1, 1], d: [0, 0, 0],
+    } },
+    { name: 'Candy Cane', coeffs: {
+        a: [1, 0.5, 0.5], b: [0, 1, 1], c: [2, 2, 2], d: [0, 0, 0],
+    } },
+    { name: 'Holly & Pine', coeffs: {
+        a: [0, 0, 0], b: [1, 0.6, 0.04], c: [1, 1, 1], d: [0, 0.5, 0.5],
     } },
 ];
 
@@ -79,6 +95,11 @@ export function createPaletteDocument(name, coeffs) {
     return { type: 'cosine', name: normalizedName(name), coeffs: normalized, entries: cosinePaletteEntries(normalized) };
 }
 
+// Storage provenance prevents deliberate imports from being treated as old preset selections.
+export function createSavedPaletteDocument(name, coeffs) {
+    return { ...createPaletteDocument(name, coeffs), paletteStudioStorageVersion: 2 };
+}
+
 export function parsePaletteDocument(jsonString) {
     if (typeof jsonString !== 'string') throw new TypeError('Import a JSON palette document.');
     let data;
@@ -90,6 +111,17 @@ export function parsePaletteDocument(jsonString) {
     if (typeof data.name !== 'string' || !data.name.trim()) throw new TypeError('Palette name is required.');
     // Coefficients are authoritative: stale or untrusted baked entries are never used.
     return createPaletteDocument(data.name, data.coeffs);
+}
+
+// Only browser-storage restoration migrates retired presets; JSON imports stay unchanged.
+export function restoreSavedPalette(jsonString) {
+    const document = parsePaletteDocument(jsonString);
+    if (JSON.parse(jsonString).paletteStudioStorageVersion === 2) return document;
+    const retired = RETIRED_PRESET_COEFFICIENTS.some(preset => preset.name === document.name
+        && ['a', 'b', 'c', 'd'].every(key => document.coeffs[key].every((value, channel) => value === preset.coeffs[key][channel])));
+    if (!retired) return document;
+    const replacement = PRESETS.find(preset => preset.id === 'fir-and-brass');
+    return createPaletteDocument(replacement.name, replacement.coeffs);
 }
 
 function validateEntries(entries) {

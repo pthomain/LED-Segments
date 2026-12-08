@@ -7,9 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PRESETS, createPaletteDocument } from '../web/palette-studio/model.js';
 
 const STUDIO_PRESET_IDS = [
-    'deep-forest', 'holly-and-pine', 'candy-cane',
-    'candlelight', 'frosted-night', 'mulled-wine',
-    'fir-and-brass', 'winter-dusk',
+    'candlelight', 'frosted-night', 'mulled-wine', 'fir-and-brass', 'winter-dusk',
+    'juniper-mist', 'nordic-linen', 'birch-and-stone', 'rosewood',
 ];
 
 export const STUDIO_HEADER_URL = new URL('../src/engine/palette/StudioPalettes.h', import.meta.url);

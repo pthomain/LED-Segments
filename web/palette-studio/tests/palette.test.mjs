@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cosinePaletteEntries, defaultCosineCoeffs } from '../palette.js';
-import { PRESETS, DEFAULT_NAME, COEFFICIENTS, validateCoeffs, createPaletteDocument,
-    parsePaletteDocument, formatCppPalette, getExport, samplePalette } from '../model.js';
+import { PRESETS, DEFAULT_NAME, COEFFICIENTS, validateCoeffs, createPaletteDocument, createSavedPaletteDocument,
+    parsePaletteDocument, restoreSavedPalette, formatCppPalette, getExport, samplePalette } from '../model.js';
 
 // Full 48-byte fixture from PolarShader's original default generator.
 const CLASSIC = [
@@ -32,38 +32,65 @@ test('generator clips channels and retains fractional cycle frequencies', () => 
     assert.equal(validateCoeffs(fractional).c[2], 2.25);
 });
 
-test('metadata and all presets fit the source coefficient ranges', () => {
+test('metadata, removals and Scandinavian presets match the accepted recipes', () => {
     assert.deepEqual(COEFFICIENTS.map(({key,min,max,step}) => [key,min,max,step]),
         [['a',0,1,0.01],['b',0,1,0.01],['c',0,4,0.01],['d',0,1,0.01]]);
-    assert.deepEqual(PRESETS.map(p => p.name), ['Classic','Ocean','Ember','Monochrome','Deep Forest','Holly & Pine','Candy Cane','Candlelight','Frosted Night','Mulled Wine','Fir & Brass','Winter Dusk']);
+    assert.deepEqual(PRESETS.map(p => p.name), ['Classic','Ocean','Candlelight','Frosted Night','Mulled Wine',
+        'Fir & Brass','Winter Dusk','Juniper Mist','Nordic Linen','Birch & Stone','Rosewood']);
+    assert.equal(new Set(PRESETS.map(preset => preset.id)).size, 11);
+    for (const id of ['deep-forest','ember','monochrome','candy-cane','holly-and-pine']) {
+        assert(!PRESETS.some(preset => preset.id === id));
+    }
     for (const preset of PRESETS) assert.deepEqual(validateCoeffs(preset.coeffs), preset.coeffs);
-    const mono = createPaletteDocument('Mono', PRESETS.find(p => p.id === 'monochrome').coeffs);
-    assert(mono.entries.every(([r,g,b]) => r === g && g === b));
     assert.notDeepEqual(createPaletteDocument('Ocean', PRESETS[1].coeffs).entries, CLASSIC);
-    const forestPreset = PRESETS.find(p => p.id === 'deep-forest');
-    assert.deepEqual(forestPreset.coeffs, {
-        a: [0.24, 0.37, 0.08], b: [0.16, 0.13, 0.01], c: [1, 1, 1], d: [0.5, 0, 0.5],
-    });
-    const forest = createPaletteDocument('Deep Forest', forestPreset.coeffs);
-    assert.deepEqual(forest.entries[0], [20, 128, 18]);
-    assert.deepEqual(forest.entries[8], [102, 61, 23]);
-    assert(forest.entries.every(([r,g,b]) => r < 160 && g < 160 && b < 64));
-    assert(forest.entries.some(([r,g,b]) => g > 2*r && g > 2*b));
-    assert(forest.entries.some(([r,g,b]) => r > 1.5*g && g > 2*b));
-    const fir = PRESETS.find(p => p.id === 'fir-and-brass');
-    assert.deepEqual(fir.coeffs, {
-        a: [0.34, 0.40, 0.20], b: [0.26, 0.13, 0.07], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
-    });
-    const firEntries = createPaletteDocument(fir.name, fir.coeffs).entries;
-    assert.deepEqual(firEntries[0], [20, 69, 33]);
-    assert.deepEqual(firEntries[8], [153, 135, 69]);
-    const winter = PRESETS.find(p => p.id === 'winter-dusk');
-    assert.deepEqual(winter.coeffs, {
-        a: [0.255, 0.33, 0.375], b: [0.155, 0.165, 0.145], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
-    });
-    const winterEntries = createPaletteDocument(winter.name, winter.coeffs).entries;
-    assert.deepEqual(winterEntries[0], [26, 42, 59]);
-    assert.deepEqual(winterEntries[8], [105, 126, 133]);
+    const recipes = [
+        { id:'fir-and-brass', a:[0.34,0.40,0.20], b:[0.26,0.13,0.07], low:[20,69,33], high:[153,135,69] },
+        { id:'winter-dusk', a:[0.255,0.33,0.375], b:[0.155,0.165,0.145], low:[26,42,59], high:[105,126,133] },
+        { id:'juniper-mist', a:[0.27,0.35,0.29], b:[0.09,0.10,0.075], low:[46,64,55], high:[92,115,93] },
+        { id:'nordic-linen', a:[0.52,0.43,0.29], b:[0.13,0.13,0.10], low:[99,77,48], high:[166,143,99] },
+        { id:'birch-and-stone', a:[0.40,0.38,0.32], b:[0.12,0.11,0.08], low:[71,69,61], high:[133,125,102] },
+        { id:'rosewood', a:[0.43,0.30,0.29], b:[0.12,0.10,0.075], low:[79,51,55], high:[140,102,93] },
+    ];
+    for (const { id, a, b, low, high } of recipes) {
+        const preset = PRESETS.find(item => item.id === id);
+        assert.deepEqual(preset.coeffs, { a, b, c:[1,1,1], d:[0.5,0.5,0.5] });
+        const entries = createPaletteDocument(preset.name, preset.coeffs).entries;
+        assert.deepEqual(entries[0], low);
+        assert.deepEqual(entries[8], high);
+        assert(entries.every(rgb => rgb.every(value => value > 0 && value < 180)));
+    }
+});
+
+test('only exact retired saved selections migrate; custom palettes and imports remain intact', () => {
+    const retired = [
+        { name:'Deep Forest', coeffs:{ a:[0.24,0.37,0.08], b:[0.16,0.13,0.01], c:[1,1,1], d:[0.5,0,0.5] } },
+        { name:'Ember', coeffs:{ a:[0.6,0.25,0.08], b:[0.4,0.25,0.08], c:[1,1,1], d:[0,0.1,0.2] } },
+        { name:'Monochrome', coeffs:{ a:[0.5,0.5,0.5], b:[0.5,0.5,0.5], c:[1,1,1], d:[0,0,0] } },
+        { name:'Candy Cane', coeffs:{ a:[1,0.5,0.5], b:[0,1,1], c:[2,2,2], d:[0,0,0] } },
+        { name:'Holly & Pine', coeffs:{ a:[0,0,0], b:[1,0.6,0.04], c:[1,1,1], d:[0,0.5,0.5] } },
+    ];
+    const replacement = PRESETS.find(preset => preset.id === 'fir-and-brass');
+    const expected = createPaletteDocument(replacement.name, replacement.coeffs);
+    for (const preset of retired) {
+        const original = createPaletteDocument(preset.name, preset.coeffs);
+        const json = JSON.stringify(original);
+        assert.deepEqual(restoreSavedPalette(json), expected);
+        assert.deepEqual(parsePaletteDocument(json), original, 'Import should retain ' + preset.name);
+        const savedImport = createSavedPaletteDocument(preset.name, preset.coeffs);
+        assert.equal(savedImport.paletteStudioStorageVersion, 2);
+        assert.deepEqual(restoreSavedPalette(JSON.stringify(savedImport)), original, 'Imported palette must survive a later reload');
+        const coeffs = structuredClone(preset.coeffs);
+        coeffs.a[0] += coeffs.a[0] === 1 ? -0.001 : 0.001;
+        const custom = createPaletteDocument(preset.name, coeffs);
+        assert.deepEqual(restoreSavedPalette(JSON.stringify(custom)), custom);
+        const renamed = createPaletteDocument('My ' + preset.name, preset.coeffs);
+        assert.deepEqual(restoreSavedPalette(JSON.stringify(renamed)), renamed);
+    }
+    for (const preset of PRESETS) {
+        const original = createPaletteDocument(preset.name, preset.coeffs);
+        assert.deepEqual(restoreSavedPalette(JSON.stringify(original)), original);
+    }
+    assert.throws(() => restoreSavedPalette('{'));
 });
 
 test('validation deep-copies without quantizing imported precision', () => {

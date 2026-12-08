@@ -18,12 +18,12 @@ The page can also be hosted as static files; it requires an HTTP server because 
 ## Generate and preview
 
 - Adjust Base, Amplitude, Cycles and Phase independently for red, green and blue. Link RGB channels to edit them together.
-- Start with Classic, Ocean, Ember, Monochrome or Deep Forest, or generate a random palette. Deep Forest blends softened pine and moss greens with earthy bark browns, without white.
-- Christmas presets: Holly & Pine, Candy Cane, Candlelight, Frosted Night and Mulled Wine.
-- Calm presets: Fir & Brass combines fir greens and muted brass; Winter Dusk moves through soft blue-gray tones.
+- Start with Classic or Ocean, choose a shared preset, or generate a random palette.
+- Seasonal presets: Candlelight, Frosted Night and Mulled Wine.
+- Scandinavian presets: Fir & Brass, Winter Dusk, Juniper Mist, Nordic Linen, Birch & Stone and Rosewood use muted green, blue-gray, linen, stone and rosewood tones.
 - Inspect the cyclic gradient, all 16 swatches, RGB sample curves, animated 35-LED strip and flowing noise field. Click a swatch to copy its hex value.
 - Pause animation for comparison. Reduced-motion preferences are respected.
-- The current palette is restored from browser storage on reload. Import a cosine JSON palette to continue editing it.
+- The current palette is restored from browser storage on reload. Exact saved selections of retired presets move to Fir & Brass; custom colours, custom names and deliberately imported palettes are preserved. Import a cosine JSON palette to continue editing it.
 
 ## Export to LED-Segments
 
@@ -55,8 +55,8 @@ not an emulation of FastLED's `inoise8`, Lightbox geometry, brightness calibrati
 ## Keep firmware and website palettes in sync
 
 `web/palette-studio/model.js` is the canonical coefficient source for both the website and the shared firmware catalog.
-The eight shared palettes are Deep Forest, Holly & Pine, Candy Cane, Candlelight, Frosted Night, Mulled Wine, Fir & Brass and Winter Dusk.
-Classic, Ocean, Ember and Monochrome remain available as web-only presets.
+The nine shared palettes are Candlelight, Frosted Night, Mulled Wine, Fir & Brass, Winter Dusk, Juniper Mist, Nordic Linen, Birch & Stone and Rosewood.
+Classic and Ocean remain available as web-only presets.
 
 After changing a shared preset, run these commands from the repository root and include the regenerated header with the change:
 
@@ -66,9 +66,9 @@ node tools/generate-studio-palettes.mjs --check
 node --test tools/test-studio-palettes.mjs
 ```
 
-The generator writes `src/engine/palette/StudioPalettes.h`, containing `LEDSegments::STUDIO_PALETTES` and eight named palette references.
+The generator writes `src/engine/palette/StudioPalettes.h`, containing `LEDSegments::STUDIO_PALETTES` and nine named palette references.
 It uses the same cosine helper as the website; there are no separate firmware coefficient overrides.
-Deep Forest's green endpoint is `(20, 128, 18)` and its brown endpoint remains `(102, 61, 23)` in both outputs.
+The six Scandinavian presets keep their muted sampled RGB values identical between the website and firmware.
 
 To sync a paired library checkout, choose its header path:
 
@@ -77,7 +77,7 @@ node tools/generate-studio-palettes.mjs --output /path/to/paired/LED-Segments/sr
 ```
 
 `--check` can also be combined with `--output` to verify that copy. Generation leaves an unchanged file untouched, preserving its timestamp.
-CI verifies freshness and all 384 RGB bytes across the eight shared palettes before publishing the site, so a stale firmware catalog blocks deployment.
+CI verifies freshness and all 432 RGB bytes across the nine shared palettes before publishing the site, so a stale firmware catalog blocks deployment.
 
 ## Checks
 

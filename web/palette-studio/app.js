@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pierre Thomain
 import { cosinePaletteEntries, defaultCosineCoeffs, paletteGradientCss } from './palette.js';
 import {
-    COEFFICIENTS, DEFAULT_NAME, PRESETS, createPaletteDocument, getExport,
-    parsePaletteDocument, samplePalette, validateCoeffs,
+    COEFFICIENTS, DEFAULT_NAME, PRESETS, createSavedPaletteDocument, getExport,
+    parsePaletteDocument, restoreSavedPalette, samplePalette, validateCoeffs,
 } from './model.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,13 +29,13 @@ function announce(message, error = false) {
 try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
-        const document = parsePaletteDocument(stored);
+        const document = restoreSavedPalette(stored);
         state = { name: document.name, coeffs: document.coeffs };
     }
 } catch { /* A blocked or obsolete local store does not prevent editing. */ }
 
 function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(createPaletteDocument(state.name, state.coeffs))); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(createSavedPaletteDocument(state.name, state.coeffs))); }
     catch { /* Downloads remain available when browser storage is disabled. */ }
 }
 

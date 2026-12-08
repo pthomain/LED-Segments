@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pierre Thomain
+
+import { cosinePaletteEntries, defaultCosineCoeffs, paletteSlug } from './palette.js';
+
+export const DEFAULT_NAME = 'Untitled palette';
+
+export const COEFFICIENTS = [
+    { key: 'a', title: 'Base', description: 'Base brightness of each color channel.', min: 0, max: 1, step: 0.01 },
+    { key: 'b', title: 'Amplitude', description: 'How far each channel swings from its base.', min: 0, max: 1, step: 0.01 },
+    { key: 'c', title: 'Cycles', description: 'Color cycles across the palette.', min: 0, max: 4, step: 0.01 },
+    { key: 'd', title: 'Phase', description: 'Starting position of each channel in its cycle.', min: 0, max: 1, step: 0.01 },
+];
+
+export const PRESETS = [
+    { id: 'classic', name: 'Classic', coeffs: defaultCosineCoeffs() },
+    { id: 'ocean', name: 'Ocean', coeffs: {
+        a: [0.2, 0.5, 0.6], b: [0.2, 0.4, 0.3], c: [1, 1, 1], d: [0.2, 0.1, 0],
+    } },
+    { id: 'ember', name: 'Ember', coeffs: {
+        a: [0.6, 0.25, 0.08], b: [0.4, 0.25, 0.08], c: [1, 1, 1], d: [0, 0.1, 0.2],
+    } },
+    { id: 'monochrome', name: 'Monochrome', coeffs: {
+        a: [0.5, 0.5, 0.5], b: [0.5, 0.5, 0.5], c: [1, 1, 1], d: [0, 0, 0],
+    } },
+];
+
+export function validateCoeffs(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        throw new TypeError('Coefficients must be an object with a, b, c and d RGB triples.');
+    }
+    const normalized = {};
+    for (const { key, min, max } of COEFFICIENTS) {
+        const values = input[key];
+        if (!Array.isArray(values) || values.length !== 3) {
+            throw new TypeError(`Coefficient ${key} must contain exactly three numbers.`);
+        }
+        normalized[key] = Array.from(values, value => {
+            if (!Number.isFinite(value)) throw new TypeError(`Coefficient ${key} must contain finite numbers.`);
+            if (value < min || value > max) throw new RangeError(`Coefficient ${key} must be between ${min} and ${max}.`);
+            return value === 0 ? 0 : value;
+        });
+    }
+    return normalized;
+}
+
+function normalizedName(name) {
+    if (name == null) return DEFAULT_NAME;
+    if (typeof name !== 'string') throw new TypeError('Palette name must be text.');
+    return name.trim() || DEFAULT_NAME;
+}
+
+export function createPaletteDocument(name, coeffs) {
+    const normalized = validateCoeffs(coeffs);
+    return { type: 'cosine', name: normalizedName(name), coeffs: normalized, entries: cosinePaletteEntries(normalized) };
+}
+
+export function parsePaletteDocument(jsonString) {
+    if (typeof jsonString !== 'string') throw new TypeError('Import a JSON palette document.');
+    let data;
+    try { data = JSON.parse(jsonString); }
+    catch (error) { throw new Error(`Invalid palette JSON: ${error.message}`); }
+    if (!data || typeof data !== 'object' || Array.isArray(data) || data.type !== 'cosine') {
+        throw new TypeError('Only cosine palette documents are supported.');
+    }
+    if (typeof data.name !== 'string' || !data.name.trim()) throw new TypeError('Palette name is required.');
+    // Coefficients are authoritative: stale or untrusted baked entries are never used.
+    return createPaletteDocument(data.name, data.coeffs);
+}
+
+function validateEntries(entries) {
+    if (!Array.isArray(entries) || entries.length !== 16) throw new TypeError('A palette must contain 16 RGB triples.');
+    for (const entry of entries) {
+        if (!Array.isArray(entry) || entry.length !== 3) throw new TypeError('Palette entries must contain three integer bytes.');
+        for (const value of entry) {
+            if (!Number.isInteger(value) || value < 0 || value > 255) throw new TypeError('Palette entries must contain three integer bytes.');
+        }
+    }
+}
+
+function cppIdentifier(name) {
+    const stem = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64).replace(/_+$/g, '');
+    return `PALETTE_${stem || 'UNTITLED'}`;
+}
+
+function cppString(value) {
+    let escaped = '';
+    for (const char of value) {
+        const code = char.codePointAt(0);
+        if (char === '"') escaped += '\\"';
+        else if (char === '\\') escaped += '\\\\';
+        else if (char === '?') escaped += '\\?';
+        else if (char === '\n') escaped += '\\n';
+        else if (char === '\r') escaped += '\\r';
+        else if (char === '\t') escaped += '\\t';
+        else if (code < 32 || code === 127) escaped += `\\${code.toString(8).padStart(3, '0')}`;
+        else if (code >= 0xd800 && code <= 0xdfff) escaped += '\\uFFFD';
+        else escaped += char;
+    }
+    return `"${escaped}"`;
+}
+
+export function formatCppPalette(name, entries) {
+    validateEntries(entries);
+    const displayName = normalizedName(name);
+    const colors = entries.map(rgb => `0x${rgb.map(value => value.toString(16).padStart(2, '0')).join('')}`);
+    const lines = [];
+    for (let index = 0; index < 16; index += 4) lines.push(`        ${colors.slice(index, index + 4).join(', ')}`);
+    return '#pragma once\n\n#include "engine/palette/Palette.h"\n\n'
+        + `inline const LEDSegments::Palette ${cppIdentifier(displayName)}(\n`
+        + `    CRGBPalette16(\n${lines.join(',\n')}\n    ),\n`
+        + `    ${cppString(displayName)}\n);\n`;
+}
+
+export function getExport(name, coeffs, format) {
+    const document = createPaletteDocument(name, coeffs);
+    const filename = paletteSlug(document.name);
+    if (format === 'json') return { text: `${JSON.stringify(document, null, 2)}\n`, filename, mime: 'application/json;charset=utf-8' };
+    if (format === 'cpp') return { text: formatCppPalette(document.name, document.entries), filename: filename.replace(/\.json$/, '.h'), mime: 'text/plain;charset=utf-8' };
+    throw new TypeError('Export format must be cpp or json.');
+}
+
+export function samplePalette(entries, index) {
+    validateEntries(entries);
+    if (!Number.isFinite(index)) throw new TypeError('Palette index must be finite.');
+    const wrapped = ((Math.trunc(index) % 256) + 256) % 256;
+    const slot = wrapped >> 4;
+    const a = entries[slot], b = entries[(slot + 1) & 15];
+    const low = wrapped & 15;
+    if (low === 0) return a.slice();
+    // FastLED 3.10 LINEARBLEND at brightness255, with SCALE8_FIXED enabled.
+    const f2 = low * 16, f1 = 255 - f2;
+    return a.map((value, channel) => Math.floor(value * (f1 + 1) / 256)
+        + Math.floor(b[channel] * (f2 + 1) / 256));
+}

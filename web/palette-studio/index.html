@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d12">
+  <meta name="description" content="Shape, preview, and export 16-colour palettes for LED-Segments.">
+  <title>Palette Studio · LED-Segments</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23090d12%27/%3E%3Cg fill=%27%23d6ff79%27%3E%3Crect x=%2716%27 y=%2724%27 width=%275%27 height=%2718%27 rx=%271%27/%3E%3Crect x=%2725%27 y=%2714%27 width=%275%27 height=%2736%27 rx=%271%27/%3E%3Crect x=%2734%27 y=%2719%27 width=%275%27 height=%2727%27 rx=%271%27/%3E%3Crect x=%2743%27 y=%2727%27 width=%275%27 height=%2712%27 rx=%271%27/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to the studio</a>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="LED-Segments Palette Studio">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>LED-Segments<span class="brand-separator">/</span><span class="brand-tool">Tools</span></span>
+    </a>
+    <span class="header-note"><span class="status-dot" aria-hidden="true"></span>Made for light</span>
+  </header>
+
+  <main id="main-content" class="studio">
+    <section class="page-heading" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">A playground for colour</p>
+        <h1 id="page-title">Palette Studio<span class="heading-period">.</span></h1>
+        <p class="page-description">Shape a spectrum. See it come to life on your LEDs.</p>
+      </div>
+      <div class="page-actions">
+        <button id="import-palette" class="button button-secondary" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m-3-3 3 3 3-3M4 13v3h12v-3"/></svg>
+          Import palette
+        </button>
+        <button id="reset" class="button button-quiet" type="button">Reset</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+
+    <noscript><p class="notice">Enable JavaScript to edit and preview palettes.</p></noscript>
+
+    <div class="studio-layout">
+      <div class="preview-column">
+        <section class="card palette-card" aria-labelledby="palette-preview-title">
+          <div class="card-heading">
+            <div>
+              <p class="section-kicker">The spectrum</p>
+              <h2 id="palette-preview-title">Your palette, live</h2>
+            </div>
+            <span class="badge"><span class="live-dot" aria-hidden="true"></span>16 colours</span>
+          </div>
+          <div class="gradient-frame">
+            <div id="palette-gradient" class="palette-gradient" role="img" aria-label="Looping palette gradient"></div>
+            <div class="gradient-axis" aria-hidden="true"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+          </div>
+          <div class="swatch-heading"><span>16 sampled colours</span><span>8-bit RGB</span></div>
+          <div id="palette-swatches" class="palette-swatches" role="group" aria-label="Palette colour samples"></div>
+          <div class="palette-details">
+            <output id="palette-summary" class="palette-summary" aria-live="polite">Select a colour to inspect its RGB values.</output>
+            <span class="loop-note"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M13.5 5.5A5.5 5.5 0 1 0 14.4 11M13.5 2.5v3.8H9.7"/></svg>Loops back to the first colour</span>
+          </div>
+        </section>
+
+        <section class="card motion-card" aria-labelledby="strip-title">
+          <div class="card-heading">
+            <div><p class="section-kicker">In motion</p><h2 id="strip-title">On the strip</h2></div>
+            <button id="toggle-animation" class="button button-small button-secondary" type="button" aria-pressed="true">Pause animation</button>
+          </div>
+          <div class="canvas-frame strip-frame"><canvas id="strip-preview" width="800" height="110" aria-label="Animated LED strip preview" role="img">Animated LED strip palette preview.</canvas></div>
+          <p class="preview-caption">A moving palette across a line of LEDs.</p>
+        </section>
+
+        <section class="card noise-card" aria-labelledby="noise-title">
+          <div class="card-heading">
+            <div><p class="section-kicker">Across a field</p><h2 id="noise-title">Let the colours flow</h2></div>
+            <span class="badge badge-muted">2D preview</span>
+          </div>
+          <div class="canvas-frame noise-frame"><canvas id="noise-preview" width="640" height="300" aria-label="Animated illustrative noise field using the palette" role="img">Illustrative noise field palette preview.</canvas></div>
+          <p class="preview-caption">Illustrative noise preview</p>
+        </section>
+
+        <section class="card curves-card" aria-labelledby="curves-title">
+          <div class="card-heading">
+            <div><p class="section-kicker">Under the colour</p><h2 id="curves-title">RGB sample curves</h2></div>
+            <div class="channel-legend" aria-label="Red, green, and blue channels"><span><i data-channel="r"></i>R</span><span><i data-channel="g"></i>G</span><span><i data-channel="b"></i>B</span></div>
+          </div>
+          <div class="canvas-frame curves-frame"><canvas id="channel-curves" width="640" height="180" aria-label="Red, green, and blue sample curves across the palette" role="img">RGB channel values sampled across the palette.</canvas></div>
+          <p class="preview-caption">The same 16 colour samples, channel by channel.</p>
+        </section>
+      </div>
+
+      <aside class="controls-column" aria-label="Palette editing and export">
+        <section class="card controls-panel" aria-labelledby="controls-title">
+          <div class="card-heading"><div><p class="section-kicker">Make it yours</p><h2 id="controls-title">Palette controls</h2></div></div>
+          <div class="field">
+            <label for="palette-name">Palette name</label>
+            <input id="palette-name" type="text" value="Untitled palette" maxlength="80" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="preset-select">Start with a preset</label>
+            <select id="preset-select"></select>
+          </div>
+          <button id="randomize" class="button button-primary randomize-button" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m14 3 3 3-3 3M3 14h2.5c3 0 3-8 6-8H17M14 11l3 3-3 3M3 6h2.5c1.1 0 1.8 1 2.4 2.3M10.1 11.7c.6 1.3 1.3 2.3 2.4 2.3H17"/></svg>
+            Find a new palette
+          </button>
+          <div class="coefficient-intro">
+            <div class="control-section-heading"><h3>Wave coefficients</h3><span>RGB × 4</span></div>
+            <p>Adjust each channel's base, amplitude, frequency, and phase.</p>
+            <code class="formula">a + b · cos(2π(c · t + d))</code>
+          </div>
+          <div id="coefficient-controls" class="coefficient-controls"></div>
+        </section>
+
+        <section class="card export-card" aria-labelledby="export-title">
+          <div class="card-heading"><div><p class="section-kicker">Ready for your project</p><h2 id="export-title">Take it with you</h2></div></div>
+          <div class="export-format" role="group" aria-label="Export format">
+            <button type="button" data-export="cpp" aria-pressed="true">C++</button>
+            <button type="button" data-export="json" aria-pressed="false">JSON</button>
+          </div>
+          <label class="visually-hidden" for="export-code">Generated palette code</label>
+          <textarea id="export-code" class="export-code" readonly spellcheck="false" wrap="off" aria-label="Generated palette code"></textarea>
+          <div class="export-actions">
+            <button id="copy-export" class="button button-secondary" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="10" rx="1.5"/><path d="M12 7V3H3v10h4"/></svg>Copy code</button>
+            <button id="download-export" class="button button-quiet" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m-3-3 3 3 3-3M4 14v3h12v-3"/></svg>Download</button>
+          </div>
+          <p id="status-message" class="status-message" role="status" aria-live="polite" aria-atomic="true">Your palette is ready to explore.</p>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="studio-footer"><span>LED-Segments <span aria-hidden="true">/</span> Palette Studio</span><span>16 colours. Endless possibilities.</span></footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

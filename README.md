@@ -2,6 +2,8 @@
 
 **A modern C++17 library for Arduino that abstracts LED strips into logical Segments and Pixels, enabling complex, layered effects on custom display shapes.**
 
+**[Open Palette Studio →](https://pthomain.github.io/LED-Segments/)** — generate palettes in your browser and export them for your LEDs.
+
 ## Why LED-Segments?
 
 Directly addressing LEDs by index (e.g., `leds[i] = color`) works for simple strips, but becomes unmanageable for complex shapes (signs, wearables, matrices) or when you want to layer effects.
@@ -174,3 +176,16 @@ build_flags = -std=c++17
 ## Requirements
 *   **C++17** compatible compiler/board (ESP32, Teensy, modern AVR cores).
 *   **FastLED** library.
+
+
+## Palette Studio
+
+**[Launch the live palette generator](https://pthomain.github.io/LED-Segments/)** — no installation required.
+
+Generate cosine palettes with live gradient, LED-strip, noise and RGB previews in the [Palette Studio](web/palette-studio/README.md). Export a ready-to-use `LEDSegments::Palette` header or a JSON document. The tool runs locally as static files with no dependencies or board connection.
+
+```sh
+python3 -m http.server 8766 --bind 127.0.0.1 --directory web/palette-studio
+```
+
+Then open <http://127.0.0.1:8766/>.

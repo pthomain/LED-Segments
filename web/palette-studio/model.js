@@ -41,6 +41,12 @@ export const PRESETS = [
     { id: 'mulled-wine', name: 'Mulled Wine', coeffs: {
         a: [0.65, 0.43, 0.38], b: [0.35, 0.43, 0.25], c: [1, 1, 1], d: [0, 0, 0.1],
     } },
+    { id: 'fir-and-brass', name: 'Fir & Brass', coeffs: {
+        a: [0.34, 0.40, 0.20], b: [0.26, 0.13, 0.07], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    } },
+    { id: 'winter-dusk', name: 'Winter Dusk', coeffs: {
+        a: [0.255, 0.33, 0.375], b: [0.155, 0.165, 0.145], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    } },
 ];
 
 export function validateCoeffs(input) {

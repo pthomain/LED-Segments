@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { PRESETS, createPaletteDocument } from '../web/palette-studio/model.js';
 import { generateStudioPalettesHeader, STUDIO_HEADER_URL } from './generate-studio-palettes.mjs';
 
-test('firmware catalog is fresh and matches all 288 canonical web RGB bytes', async () => {
-    const ids = ['deep-forest', 'holly-and-pine', 'candy-cane', 'candlelight', 'frosted-night', 'mulled-wine'];
+test('firmware catalog is fresh and matches all 384 canonical web RGB bytes', async () => {
+    const ids = ['deep-forest', 'holly-and-pine', 'candy-cane', 'candlelight', 'frosted-night', 'mulled-wine', 'fir-and-brass', 'winter-dusk'];
     const documents = ids.map(id => {
         const preset = PRESETS.find(item => item.id === id);
         assert(preset, 'Missing canonical preset: ' + id);
@@ -20,15 +20,19 @@ test('firmware catalog is fresh and matches all 288 canonical web RGB bytes', as
     });
     assert.deepEqual(documents[0].entries[0], [20, 128, 18]);
     assert.deepEqual(documents[0].entries[8], [102, 61, 23]);
+    assert.deepEqual(documents[6].entries[0], [20, 69, 33]);
+    assert.deepEqual(documents[6].entries[8], [153, 135, 69]);
+    assert.deepEqual(documents[7].entries[0], [26, 42, 59]);
+    assert.deepEqual(documents[7].entries[8], [105, 126, 133]);
     const header = await readFile(STUDIO_HEADER_URL, 'utf8');
     assert.equal(header, generateStudioPalettesHeader(), 'Run node tools/generate-studio-palettes.mjs after changing studio presets.');
     assert.match(header, /#pragma once/);
-    assert.match(header, /inline const std::array<Palette, 6> STUDIO_PALETTES/);
+    assert.match(header, /inline const std::array<Palette, 8> STUDIO_PALETTES/);
     assert.deepEqual([...header.matchAll(/^    \/\/ ([a-z0-9-]+)$/gm)].map(match => match[1]), ids);
     assert.deepEqual([...header.matchAll(/^        "([^"]+)"$/gm)].map(match => match[1]), documents.map(document => document.name));
     const bytes = [...header.matchAll(/\b0x([0-9a-f]{6})\b/g)].flatMap(match =>
         [0, 2, 4].map(offset => parseInt(match[1].slice(offset, offset + 2), 16)));
-    assert.equal(bytes.length, 288);
+    assert.equal(bytes.length, 384);
     assert.deepEqual(bytes, documents.flatMap(document => document.entries.flat()));
     ids.forEach((id, index) => {
         const name = 'STUDIO_' + id.toUpperCase().replaceAll('-', '_') + '_PALETTE';

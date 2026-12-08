@@ -35,7 +35,7 @@ test('generator clips channels and retains fractional cycle frequencies', () => 
 test('metadata and all presets fit the source coefficient ranges', () => {
     assert.deepEqual(COEFFICIENTS.map(({key,min,max,step}) => [key,min,max,step]),
         [['a',0,1,0.01],['b',0,1,0.01],['c',0,4,0.01],['d',0,1,0.01]]);
-    assert.deepEqual(PRESETS.map(p => p.name), ['Classic','Ocean','Ember','Monochrome','Deep Forest','Holly & Pine','Candy Cane','Candlelight','Frosted Night','Mulled Wine']);
+    assert.deepEqual(PRESETS.map(p => p.name), ['Classic','Ocean','Ember','Monochrome','Deep Forest','Holly & Pine','Candy Cane','Candlelight','Frosted Night','Mulled Wine','Fir & Brass','Winter Dusk']);
     for (const preset of PRESETS) assert.deepEqual(validateCoeffs(preset.coeffs), preset.coeffs);
     const mono = createPaletteDocument('Mono', PRESETS.find(p => p.id === 'monochrome').coeffs);
     assert(mono.entries.every(([r,g,b]) => r === g && g === b));
@@ -50,6 +50,20 @@ test('metadata and all presets fit the source coefficient ranges', () => {
     assert(forest.entries.every(([r,g,b]) => r < 160 && g < 160 && b < 64));
     assert(forest.entries.some(([r,g,b]) => g > 2*r && g > 2*b));
     assert(forest.entries.some(([r,g,b]) => r > 1.5*g && g > 2*b));
+    const fir = PRESETS.find(p => p.id === 'fir-and-brass');
+    assert.deepEqual(fir.coeffs, {
+        a: [0.34, 0.40, 0.20], b: [0.26, 0.13, 0.07], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    });
+    const firEntries = createPaletteDocument(fir.name, fir.coeffs).entries;
+    assert.deepEqual(firEntries[0], [20, 69, 33]);
+    assert.deepEqual(firEntries[8], [153, 135, 69]);
+    const winter = PRESETS.find(p => p.id === 'winter-dusk');
+    assert.deepEqual(winter.coeffs, {
+        a: [0.255, 0.33, 0.375], b: [0.155, 0.165, 0.145], c: [1, 1, 1], d: [0.5, 0.5, 0.5],
+    });
+    const winterEntries = createPaletteDocument(winter.name, winter.coeffs).entries;
+    assert.deepEqual(winterEntries[0], [26, 42, 59]);
+    assert.deepEqual(winterEntries[8], [105, 126, 133]);
 });
 
 test('validation deep-copies without quantizing imported precision', () => {

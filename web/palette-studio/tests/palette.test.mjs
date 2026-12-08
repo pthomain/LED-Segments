@@ -35,11 +35,13 @@ test('generator clips channels and retains fractional cycle frequencies', () => 
 test('metadata and all presets fit the source coefficient ranges', () => {
     assert.deepEqual(COEFFICIENTS.map(({key,min,max,step}) => [key,min,max,step]),
         [['a',0,1,0.01],['b',0,1,0.01],['c',0,4,0.01],['d',0,1,0.01]]);
-    assert.deepEqual(PRESETS.map(p => p.name), ['Classic','Ocean','Ember','Monochrome']);
+    assert.deepEqual(PRESETS.map(p => p.name), ['Classic','Ocean','Ember','Monochrome','Deep Forest','Holly & Pine','Candy Cane','Candlelight','Frosted Night','Mulled Wine']);
     for (const preset of PRESETS) assert.deepEqual(validateCoeffs(preset.coeffs), preset.coeffs);
     const mono = createPaletteDocument('Mono', PRESETS.find(p => p.id === 'monochrome').coeffs);
     assert(mono.entries.every(([r,g,b]) => r === g && g === b));
     assert.notDeepEqual(createPaletteDocument('Ocean', PRESETS[1].coeffs).entries, CLASSIC);
+    const forest = createPaletteDocument('Deep Forest', PRESETS.find(p => p.id === 'deep-forest').coeffs);
+    assert(forest.entries.every(([r,g,b]) => g > r && g > b && r < 64 && b < 64));
 });
 
 test('validation deep-copies without quantizing imported precision', () => {

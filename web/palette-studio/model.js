@@ -23,6 +23,24 @@ export const PRESETS = [
     { id: 'monochrome', name: 'Monochrome', coeffs: {
         a: [0.5, 0.5, 0.5], b: [0.5, 0.5, 0.5], c: [1, 1, 1], d: [0, 0, 0],
     } },
+    { id: 'deep-forest', name: 'Deep Forest', coeffs: {
+        a: [0.07, 0.34, 0.04], b: [0.06, 0.24, 0.03], c: [1, 1, 1], d: [0.2, 0, 0.1],
+    } },
+    { id: 'holly-and-pine', name: 'Holly & Pine', coeffs: {
+        a: [0, 0, 0], b: [1, 0.6, 0.04], c: [1, 1, 1], d: [0, 0.5, 0.5],
+    } },
+    { id: 'candy-cane', name: 'Candy Cane', coeffs: {
+        a: [1, 0.5, 0.5], b: [0, 1, 1], c: [2, 2, 2], d: [0, 0, 0],
+    } },
+    { id: 'candlelight', name: 'Candlelight', coeffs: {
+        a: [1, 0.65, 0.4], b: [0, 0.32, 0.38], c: [1, 1, 1], d: [0, 0, 0],
+    } },
+    { id: 'frosted-night', name: 'Frosted Night', coeffs: {
+        a: [0.48, 0.52, 0.6], b: [0.52, 0.48, 0.4], c: [1, 1, 1], d: [0, 0, 0],
+    } },
+    { id: 'mulled-wine', name: 'Mulled Wine', coeffs: {
+        a: [0.65, 0.43, 0.38], b: [0.35, 0.43, 0.25], c: [1, 1, 1], d: [0, 0, 0.1],
+    } },
 ];
 
 export function validateCoeffs(input) {

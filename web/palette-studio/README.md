@@ -18,10 +18,10 @@ The page can also be hosted as static files; it requires an HTTP server because 
 ## Generate and preview
 
 - The picker shows exactly the eleven palettes used by the app: three **Scandi · Vibrant**, six **Traditional Christmas**, Mulled Wine and Rainbow, plus **Custom palette**.
-- Rainbow has a 15% scene-selection chance; every other app palette has 8.5%. The app chooses one palette for each paired Ground/Sky scene. The picker labels and selected-palette note show these probabilities.
+- Rainbow has a 20% scene-selection chance; every other app palette has 8%. The app chooses one shared palette for Ground, Sky and enabled Stars in each scene. The picker labels and selected-palette note show these probabilities.
 - Fir & Brass (Vibrant) opens by default when there is no saved document. Adjust Base, Amplitude, Cycles and Phase independently for editable cosine palettes; link RGB channels to edit them together.
 - Rainbow contains the actual sixteen colours from FastLED's `CRGBPalette16(Rainbow_gp)`. It is fixed RGB data: its wave controls are hidden and disabled, with a fixed-palette notice. It has no fitted cosine coefficients.
-- **Find a new palette** opens an editable cosine palette; **Reset** opens the original cosine coefficients as Custom. Classic, Ocean, Candlelight and Frosted Night are hidden from the picker but remain canonical recipes for existing files and other app features, including Stars.
+- **Find a new palette** opens an editable cosine palette; **Reset** opens the original cosine coefficients as Custom. Classic, Ocean, Candlelight and Frosted Night are hidden from the picker but remain canonical recipes for existing saved or imported documents.
 - Inspect the cyclic gradient, all sixteen swatches, RGB sample curves, animated 35-LED strip and illustrative noise field. Click a swatch to copy its hex value. Pause animation for comparison; reduced-motion preferences are respected.
 - Browser storage restores both cosine and fixed documents. Existing custom names, colours, deliberately imported palettes and hidden or removed presets retain their data. Only exact legacy saved selections of the earlier retired cosine presets migrate to Fir & Brass (Vibrant).
 

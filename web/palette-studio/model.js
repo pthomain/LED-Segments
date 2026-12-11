@@ -91,7 +91,7 @@ export const APP_PRESET_IDS = [
 export const APP_PRESETS = APP_PRESET_IDS.map(id => {
     const preset = id === 'rainbow' ? RAINBOW_PRESET : PRESETS.find(item => item.id === id);
     if (!preset) throw new Error('Missing active app palette: ' + id);
-    return { ...preset, type: preset.type ?? 'cosine', weight: id === 'rainbow' ? 30 : 17 };
+    return { ...preset, type: preset.type ?? 'cosine', weight: id === 'rainbow' ? 10 : 4 };
 });
 export const APP_PALETTE_TOTAL_WEIGHT = APP_PRESETS.reduce((sum, preset) => sum + preset.weight, 0);
 

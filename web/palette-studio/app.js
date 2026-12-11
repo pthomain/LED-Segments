@@ -149,7 +149,7 @@ function syncControls() {
         + ' This palette has no cosine coefficients. Select another palette or find a new one to edit a wave.';
     $('preset-select').value = matching?.id ?? '';
     $('scene-probability').textContent = matching
-        ? `Shared Ground/Sky scene chance: ${matching.weight * 100 / APP_PALETTE_TOTAL_WEIGHT}%`
+        ? `Shared Ground/Sky/Stars scene chance: ${matching.weight * 100 / APP_PALETTE_TOTAL_WEIGHT}%`
         : fixed ? 'Custom fixed palette' : 'Custom cosine palette';
 }
 

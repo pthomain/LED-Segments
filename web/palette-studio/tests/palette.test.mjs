@@ -270,11 +270,11 @@ test('visible app pool contains exactly11 active palettes with current scene wei
     assert.deepEqual(APP_PRESET_IDS, [...SCANDI_VIBRANT_PRESET_IDS, ...TRADITIONAL_PRESET_IDS, 'mulled-wine', 'rainbow']);
     assert.equal(APP_PRESETS.length, 11);
     assert.equal(new Set(APP_PRESETS.map(preset => preset.id)).size, 11);
-    assert.equal(APP_PALETTE_TOTAL_WEIGHT, 200);
+    assert.equal(APP_PALETTE_TOTAL_WEIGHT, 50);
     assert.deepEqual(PRESET_GROUPS.map(group => APP_PRESETS.filter(preset => (preset.set ?? 'other') === group.id).length), [6,3,2]);
     for (const preset of APP_PRESETS) {
-        assert.equal(preset.weight, preset.id === 'rainbow' ? 30 : 17);
-        assert.equal(preset.weight * 100 / APP_PALETTE_TOTAL_WEIGHT, preset.id === 'rainbow' ? 15 : 8.5);
+        assert.equal(preset.weight, preset.id === 'rainbow' ? 10 : 4);
+        assert.equal(preset.weight * 100 / APP_PALETTE_TOTAL_WEIGHT, preset.id === 'rainbow' ? 20 : 8);
         if (preset.id !== 'rainbow') assert.deepEqual(preset.coeffs, PRESETS.find(item => item.id === preset.id).coeffs);
     }
     for (const id of ['classic','ocean','candlelight','frosted-night']) {

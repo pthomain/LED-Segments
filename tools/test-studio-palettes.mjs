@@ -19,16 +19,18 @@ test('firmware catalog is fresh and matches all 624 canonical web RGB bytes', as
         return createPresetDocument(preset);
     });
     const rainbow = createPresetDocument(RAINBOW_PRESET);
-    assert.deepEqual(documents[3].entries[0], [16, 62, 29]);
-    assert.deepEqual(documents[ids.indexOf('holly-and-gold')].entries[0], [154, 58, 74]);
-    assert.deepEqual(documents[ids.indexOf('midnight-bells')].entries[0], [41, 57, 89]);
-    assert.deepEqual(rainbow.entries[0], [255, 64, 64]);
+    assert.deepEqual(documents[3].entries[0], [25, 62, 35]);
+    assert.deepEqual(documents[ids.indexOf('holly-and-gold')].entries[0], [154, 78, 90]);
+    assert.deepEqual(documents[ids.indexOf('midnight-bells')].entries[0], [51, 64, 89]);
+    assert.deepEqual(rainbow.entries[0], [255, 102, 102]);
+    assert.equal(rainbow.name, 'Rainbow (60% saturation)');
     const header = await readFile(STUDIO_HEADER_URL, 'utf8');
     assert.equal(header, generateStudioPalettesHeader(), 'Run node tools/generate-studio-palettes.mjs after changing studio presets.');
     assert.match(header, /#pragma once/);
     assert.match(header, /inline const std::array<Palette, 12> STUDIO_PALETTES/);
     assert.deepEqual([...header.matchAll(/^    \/\/ ([a-z0-9-]+)$/gm)].map(match => match[1]), ids);
-    assert.deepEqual([...header.matchAll(/^        "([^"]+)"$/gm)].map(match => match[1]), documents.map(document => document.name));
+    assert.deepEqual([...header.matchAll(/^ {4,8}"([^"]+)"$/gm)].map(match => match[1]),
+        [...documents, rainbow].map(document => document.name));
     const bytes = [...header.matchAll(/\b0x([0-9a-f]{6})\b/g)].flatMap(match =>
         [0, 2, 4].map(offset => parseInt(match[1].slice(offset, offset + 2), 16)));
     assert.match(header, /inline const Palette STUDIO_RAINBOW_PALETTE\(/);

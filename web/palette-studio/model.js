@@ -4,7 +4,9 @@
 import { cosinePaletteEntries, defaultCosineCoeffs, paletteSlug, scalePaletteSaturation } from './palette.js';
 
 export const DEFAULT_NAME = 'Untitled palette';
-const APP_SATURATION_SCALE = 0.75;
+const APP_SATURATION_SCALE = 0.6;
+export const APP_SATURATION_PERCENT = Math.round(APP_SATURATION_SCALE * 100);
+const APP_SATURATION_SUFFIX = ` (${APP_SATURATION_PERCENT}% saturation)`;
 
 export const COEFFICIENTS = [
     { key: 'a', title: 'Base', description: 'Base brightness of each color channel.', min: 0, max: 1, step: 0.01 },
@@ -92,15 +94,22 @@ export const APP_PRESET_IDS = [
 export const APP_PRESETS = APP_PRESET_IDS.map(id => {
     const preset = id === 'rainbow' ? RAINBOW_PRESET : PRESETS.find(item => item.id === id);
     if (!preset) throw new Error('Missing active app palette: ' + id);
-    return { ...preset, type: preset.type ?? 'cosine', weight: id === 'rainbow' ? 10 : 4 };
+    return {
+        ...preset,
+        displayName: preset.name + APP_SATURATION_SUFFIX,
+        type: preset.type ?? 'cosine',
+        weight: id === 'rainbow' ? 10 : 4,
+    };
 });
 export const APP_PALETTE_TOTAL_WEIGHT = APP_PRESETS.reduce((sum, preset) => sum + preset.weight, 0);
 
 export function createPresetDocument(preset) {
-    const saturationScale = APP_PRESET_IDS.includes(preset.id) ? APP_SATURATION_SCALE : 1;
+    const active = APP_PRESET_IDS.includes(preset.id);
+    const saturationScale = active ? APP_SATURATION_SCALE : 1;
+    const name = active ? preset.name + APP_SATURATION_SUFFIX : preset.name;
     return preset.type === 'fixed'
-        ? createFixedPaletteDocument(preset.name, scalePaletteSaturation(preset.entries, saturationScale))
-        : createPaletteDocument(preset.name, preset.coeffs, saturationScale);
+        ? createFixedPaletteDocument(name, scalePaletteSaturation(preset.entries, saturationScale))
+        : createPaletteDocument(name, preset.coeffs, saturationScale);
 }
 
 // Used only to migrate exact saved selections; these are not visible or firmware presets.

@@ -275,7 +275,12 @@ test('visible app pool contains exactly11 active palettes with current scene wei
     for (const preset of APP_PRESETS) {
         assert.equal(preset.weight, preset.id === 'rainbow' ? 10 : 4);
         assert.equal(preset.weight * 100 / APP_PALETTE_TOTAL_WEIGHT, preset.id === 'rainbow' ? 20 : 8);
-        if (preset.id !== 'rainbow') assert.deepEqual(preset.coeffs, PRESETS.find(item => item.id === preset.id).coeffs);
+        const canonical = preset.id === 'rainbow' ? RAINBOW_PRESET : PRESETS.find(item => item.id === preset.id);
+        assert.equal(preset.name, canonical.name);
+        assert.equal(preset.displayName, `${canonical.name} (60% saturation)`);
+        assert.equal(createPresetDocument(preset).name, preset.displayName);
+        assert.deepEqual(createPresetDocument(preset), createPresetDocument(canonical));
+        if (preset.id !== 'rainbow') assert.deepEqual(preset.coeffs, canonical.coeffs);
     }
     for (const id of ['classic','ocean','candlelight','frosted-night']) {
         assert(!APP_PRESETS.some(preset => preset.id === id));
@@ -292,7 +297,7 @@ test('fixed Rainbow uses the FastLED palette as its source', () => {
     const document = createPresetDocument(APP_PRESETS.find(preset => preset.id === 'rainbow'));
     assert.deepEqual(Object.keys(document), ['type','name','entries']);
     assert.equal(document.type, 'fixed');
-    assert.deepEqual(document.entries[0], [255,64,64]);
+    assert.deepEqual(document.entries[0], [255,102,102]);
     assert.notDeepEqual(document.entries, CLASSIC);
     document.entries[0][0] = 0;
     assert.equal(RAINBOW_PRESET.entries[0][0], 255, 'Edits must not mutate canonical Rainbow samples');
@@ -309,13 +314,13 @@ test('every Lightbox preset scales HSV saturation linearly and exports the same 
             const adjusted = document.entries[index];
             assert.equal(Math.max(...adjusted), value, preset.id);
             for (const [channel, byte] of rgb.entries()) {
-                assert.equal(value - adjusted[channel], Math.floor(3 * (value - byte) / 4), preset.id);
+                assert.equal(value - adjusted[channel], Math.floor(3 * (value - byte) / 5), preset.id);
             }
         }
         const json = getDocumentExport(document, 'json');
         assert.deepEqual(parsePaletteDocument(json.text), document, preset.id);
         assert.deepEqual(restoreSavedPalette(JSON.stringify(createStoredPaletteDocument(document))), document, preset.id);
-        assert.equal(getDocumentExport(document, 'cpp').text, formatCppPalette(preset.name, document.entries), preset.id);
+        assert.equal(getDocumentExport(document, 'cpp').text, formatCppPalette(preset.displayName, document.entries), preset.id);
     }
 });
 
@@ -325,11 +330,14 @@ test('cosine scale survives coefficient edits and legacy imports retain their co
     const legacy = createStoredPaletteDocument(original);
     assert.deepEqual(restoreSavedPalette(JSON.stringify(legacy)), original);
     assert.deepEqual(parsePaletteDocument(JSON.stringify(original)), original);
+    const previous = createPaletteDocument(preset.name, preset.coeffs, 0.75);
+    assert.deepEqual(restoreSavedPalette(JSON.stringify(createStoredPaletteDocument(previous))), previous);
+    assert.deepEqual(parsePaletteDocument(JSON.stringify(previous)), previous);
 
     const scaled = createPresetDocument(preset);
     scaled.coeffs.a[0] += 0.02;
     const edited = createPaletteDocument(scaled.name, scaled.coeffs, scaled.saturationScale);
-    assert.equal(edited.saturationScale, 0.75);
+    assert.equal(edited.saturationScale, 0.6);
     assert.notDeepEqual(edited.entries, scaled.entries);
     assert.deepEqual(parsePaletteDocument(JSON.stringify(scaled)), edited, 'Import should regenerate stale entries');
     for (const saturationScale of [-0.1, 1.01, '0.75', null]) {

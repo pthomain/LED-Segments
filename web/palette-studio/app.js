@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pierre Thomain
 import { defaultCosineCoeffs, paletteGradientCss } from './palette.js';
 import {
-    COEFFICIENTS, DEFAULT_NAME, APP_PRESETS, APP_PALETTE_TOTAL_WEIGHT, PRESET_GROUPS,
+    COEFFICIENTS, DEFAULT_NAME, APP_PRESETS, APP_PALETTE_TOTAL_WEIGHT, APP_SATURATION_PERCENT, PRESET_GROUPS,
     createPaletteDocument, createFixedPaletteDocument, createPresetDocument, createStoredPaletteDocument, getDocumentExport,
     parsePaletteDocument, restoreSavedPalette, samplePalette,
 } from './model.js';
@@ -148,7 +148,7 @@ function syncControls() {
     });
     $('fixed-palette-title').textContent = matching?.id === 'rainbow' ? 'Fixed FastLED palette' : 'Fixed RGB palette';
     $('fixed-palette-description').textContent = (matching?.id === 'rainbow'
-        ? 'These 16 colours come from FastLED Rainbow with saturation scaled to 75%.' : 'These 16 RGB colours are fixed.')
+        ? `These 16 colours come from FastLED Rainbow with saturation scaled to ${APP_SATURATION_PERCENT}%.` : 'These 16 RGB colours are fixed.')
         + ' This palette has no cosine coefficients. Select another palette or find a new one to edit a wave.';
     $('preset-select').value = matching?.id ?? '';
     $('scene-probability').textContent = matching
@@ -314,14 +314,14 @@ for (const { id, name } of PRESET_GROUPS) {
     group.label = name;
     for (const preset of APP_PRESETS.filter(item => (item.set ?? 'other') === id)) {
         const option = document.createElement('option');
-        option.value = preset.id; option.textContent = `${preset.name} · ${preset.weight * 100 / APP_PALETTE_TOTAL_WEIGHT}%`;
+        option.value = preset.id; option.textContent = `${preset.displayName} · ${preset.weight * 100 / APP_PALETTE_TOTAL_WEIGHT}%`;
         group.append(option);
     }
     $('preset-select').append(group);
 }
 $('preset-select').addEventListener('change', (event) => {
     const preset = APP_PRESETS.find((item) => item.id === event.target.value);
-    if (preset) { setDocument(createPresetDocument(preset)); announce(`Loaded ${preset.name}.`); }
+    if (preset) { setDocument(createPresetDocument(preset)); announce(`Loaded ${preset.displayName}.`); }
 });
 $('palette-name').addEventListener('input', (event) => {
     state.name = event.target.value;

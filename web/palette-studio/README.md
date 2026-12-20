@@ -20,7 +20,7 @@ The page can also be hosted as static files; it requires an HTTP server because 
 - The picker shows exactly the eleven palettes used by the app: three **Scandi · Vibrant**, six **Traditional Christmas**, Mulled Wine and Rainbow, plus **Custom palette**.
 - Rainbow has a 20% scene-selection chance; every other app palette has 8%. The app chooses one shared palette for Ground, Sky and enabled Stars in each scene. The picker labels and selected-palette note show these probabilities.
 - Fir & Brass (Vibrant) opens by default when there is no saved document. Adjust Base, Amplitude, Cycles and Phase independently for editable cosine palettes; link RGB channels to edit them together.
-- All eleven app presets apply a 75% saturation scale. Rainbow starts with the sixteen entries from FastLED's `CRGBPalette16(Rainbow_gp)` and applies the same scale. The resulting fixed RGB palette has no wave controls.
+- All eleven app presets scale saturation to 60% of the original. Their names in the picker and exports include `(60% saturation)`. Rainbow starts with the sixteen entries from FastLED's `CRGBPalette16(Rainbow_gp)` and applies the same scale. The resulting fixed RGB palette has no wave controls.
 - **Find a new palette** opens an editable cosine palette; **Reset** opens the original cosine coefficients as Custom. Classic, Ocean, Candlelight and Frosted Night are hidden from the picker but remain canonical recipes for existing saved or imported documents.
 - Inspect the cyclic gradient, all sixteen swatches, RGB sample curves, animated 35-LED strip and illustrative noise field. Click a swatch to copy its hex value. Pause animation for comparison; reduced-motion preferences are respected.
 - Browser storage restores both cosine and fixed documents. If you have an older saved version of an app palette, choose the app preset to load its updated colours. Exact legacy saved selections of the earlier retired cosine presets migrate to Fir & Brass (Vibrant).
@@ -48,7 +48,7 @@ round(255 * clamp(a + b * cos(2 * PI * (c * t + d)), 0, 1))
 t = i / 16, i = 0 .. 15
 ```
 
-The 16 generated RGB triples are the export contract. For each app preset, the distance of each RGB channel from the largest channel is multiplied by 0.75. This preserves HSV hue and value before byte rounding. Channels round toward the maximum so saturation stays at or below 75% of the original. Offset, amplitude and phase range from 0 to 1. Frequency ranges from 0 to 4.
+The 16 generated RGB triples are the export contract. For each app preset, the distance of each RGB channel from the largest channel is multiplied by 0.6. This preserves HSV hue and value before byte rounding. Channels round toward the maximum so saturation stays at or below 60% of the original. Offset, amplitude and phase range from 0 to 1. Frequency ranges from 0 to 4.
 Fractional frequencies are supported. The first entry repeats at the gradient's end to show FastLED's cyclic palette indexing.
 
 LED and noise previews sample those 16 entries using FastLED 3.10's byte interpolation (`LINEARBLEND`, `FASTLED_SCALE8_FIXED=1`, brightness 255).
@@ -58,7 +58,7 @@ not an emulation of FastLED's `inoise8`, Lightbox geometry, brightness calibrati
 ## Palette sets
 
 The three Scandinavian Vibrant and six Traditional Christmas palettes use their canonical cosine coefficients followed by the shared saturation scale.
-Names ending in `(Vibrant)` identify their set in saved palettes and exports.
+The `(Vibrant)` part of the name identifies the Scandinavian set in saved palettes and exports.
 
 Rainbow's source entries come from FastLED 3.10.3 (`FASTLED_VERSION = 3010003`). Its repeated RGB stops carry through the saturation scale. Firmware uses the sixteen precomputed entries for each palette.
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pierre Thomain
-import { cosinePaletteEntries, defaultCosineCoeffs, paletteGradientCss } from './palette.js';
+import { defaultCosineCoeffs, paletteGradientCss } from './palette.js';
 import {
     COEFFICIENTS, DEFAULT_NAME, APP_PRESETS, APP_PALETTE_TOTAL_WEIGHT, PRESET_GROUPS,
     createPaletteDocument, createFixedPaletteDocument, createPresetDocument, createStoredPaletteDocument, getDocumentExport,
@@ -122,7 +122,8 @@ function makeControls() {
 
 function currentDocument() {
     return state.type === 'fixed'
-        ? createFixedPaletteDocument(state.name, state.entries) : createPaletteDocument(state.name, state.coeffs);
+        ? createFixedPaletteDocument(state.name, state.entries)
+        : createPaletteDocument(state.name, state.coeffs, state.saturationScale);
 }
 
 function syncControls() {
@@ -140,12 +141,14 @@ function syncControls() {
     }
     const matching = APP_PRESETS.find(preset => {
         const document = createPresetDocument(preset);
-        return document.type === state.type && JSON.stringify(fixed ? document.entries : document.coeffs)
-            === JSON.stringify(fixed ? state.entries : state.coeffs);
+        return document.type === state.type
+            && document.saturationScale === state.saturationScale
+            && JSON.stringify(fixed ? document.entries : document.coeffs)
+                === JSON.stringify(fixed ? state.entries : state.coeffs);
     });
     $('fixed-palette-title').textContent = matching?.id === 'rainbow' ? 'Fixed FastLED palette' : 'Fixed RGB palette';
     $('fixed-palette-description').textContent = (matching?.id === 'rainbow'
-        ? 'These are the original 16 Rainbow colours.' : 'These 16 RGB colours are fixed.')
+        ? 'These 16 colours come from FastLED Rainbow with saturation scaled to 75%.' : 'These 16 RGB colours are fixed.')
         + ' This palette has no cosine coefficients. Select another palette or find a new one to edit a wave.';
     $('preset-select').value = matching?.id ?? '';
     $('scene-probability').textContent = matching
@@ -172,12 +175,13 @@ async function copyText(text, message) {
 }
 
 function refresh() {
-    entries = state.type === 'fixed' ? state.entries.map(rgb => rgb.slice()) : cosinePaletteEntries(state.coeffs);
+    entries = currentDocument().entries;
     syncControls();
     $('palette-name').value = state.name;
     $('palette-gradient').style.background = paletteGradientCss(entries);
     $('palette-gradient').setAttribute('aria-label', `Looping gradient of ${state.name || DEFAULT_NAME}`);
-    $('palette-summary').textContent = `${state.type === 'fixed' ? 'Fixed' : 'Cosine'} palette · 16 colours · 48 bytes`;
+    const saturation = state.saturationScale === undefined ? '' : ` · ${Math.round(state.saturationScale * 100)}% saturation scale`;
+    $('palette-summary').textContent = `${state.type === 'fixed' ? 'Fixed' : 'Cosine'} palette · 16 colours · 48 bytes${saturation}`;
     const swatches = entries.map((rgb, index) => {
         const hex = `#${rgb.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
         const button = document.createElement('button');

@@ -125,7 +125,7 @@ test('only exact retired saved selections migrate; custom palettes and imports r
         { name:'Holly & Pine', coeffs:{ a:[0,0,0], b:[1,0.6,0.04], c:[1,1,1], d:[0,0.5,0.5] } },
     ];
     const replacement = PRESETS.find(preset => preset.id === 'fir-and-brass-vibrant');
-    const expected = createPaletteDocument(replacement.name, replacement.coeffs);
+    const expected = createPresetDocument(replacement);
     for (const preset of retired) {
         const original = createPaletteDocument(preset.name, preset.coeffs);
         const json = JSON.stringify(original);
@@ -282,20 +282,59 @@ test('visible app pool contains exactly11 active palettes with current scene wei
         const canonical = PRESETS.find(preset => preset.id === id);
         assert(canonical, 'Hidden recipes must remain canonical: ' + id);
         const document = createPaletteDocument(canonical.name, canonical.coeffs);
+        assert.deepEqual(createPresetDocument(canonical), document);
         assert.deepEqual(restoreSavedPalette(JSON.stringify(createStoredPaletteDocument(document))), document);
     }
 });
 
-test('fixed Rainbow is the actual FastLED palette with no fitted cosine coefficients', () => {
+test('fixed Rainbow uses the FastLED palette as its source', () => {
     assert.deepEqual(RAINBOW_PRESET.entries, FASTLED_RAINBOW);
     const document = createPresetDocument(APP_PRESETS.find(preset => preset.id === 'rainbow'));
     assert.deepEqual(Object.keys(document), ['type','name','entries']);
     assert.equal(document.type, 'fixed');
-    assert.deepEqual(document.entries, FASTLED_RAINBOW);
+    assert.deepEqual(document.entries[0], [255,64,64]);
     assert.notDeepEqual(document.entries, CLASSIC);
     document.entries[0][0] = 0;
     assert.equal(RAINBOW_PRESET.entries[0][0], 255, 'Edits must not mutate canonical Rainbow samples');
     assert.equal(createFixedPaletteDocument(' ', FASTLED_RAINBOW).name, DEFAULT_NAME);
+});
+
+test('every Lightbox preset scales HSV saturation linearly and exports the same RGB bytes', () => {
+    for (const preset of APP_PRESETS) {
+        const document = createPresetDocument(preset);
+        const original = preset.type === 'fixed' ? FASTLED_RAINBOW : cosinePaletteEntries(preset.coeffs);
+        assert.notDeepEqual(document.entries, original, preset.id);
+        for (const [index, rgb] of original.entries()) {
+            const value = Math.max(...rgb);
+            const adjusted = document.entries[index];
+            assert.equal(Math.max(...adjusted), value, preset.id);
+            for (const [channel, byte] of rgb.entries()) {
+                assert.equal(value - adjusted[channel], Math.floor(3 * (value - byte) / 4), preset.id);
+            }
+        }
+        const json = getDocumentExport(document, 'json');
+        assert.deepEqual(parsePaletteDocument(json.text), document, preset.id);
+        assert.deepEqual(restoreSavedPalette(JSON.stringify(createStoredPaletteDocument(document))), document, preset.id);
+        assert.equal(getDocumentExport(document, 'cpp').text, formatCppPalette(preset.name, document.entries), preset.id);
+    }
+});
+
+test('cosine scale survives coefficient edits and legacy imports retain their colours', () => {
+    const preset = APP_PRESETS.find(item => item.id === 'fir-and-brass-vibrant');
+    const original = createPaletteDocument(preset.name, preset.coeffs);
+    const legacy = createStoredPaletteDocument(original);
+    assert.deepEqual(restoreSavedPalette(JSON.stringify(legacy)), original);
+    assert.deepEqual(parsePaletteDocument(JSON.stringify(original)), original);
+
+    const scaled = createPresetDocument(preset);
+    scaled.coeffs.a[0] += 0.02;
+    const edited = createPaletteDocument(scaled.name, scaled.coeffs, scaled.saturationScale);
+    assert.equal(edited.saturationScale, 0.75);
+    assert.notDeepEqual(edited.entries, scaled.entries);
+    assert.deepEqual(parsePaletteDocument(JSON.stringify(scaled)), edited, 'Import should regenerate stale entries');
+    for (const saturationScale of [-0.1, 1.01, '0.75', null]) {
+        assert.throws(() => parsePaletteDocument(JSON.stringify({ ...original, saturationScale })), /Saturation scale/);
+    }
 });
 
 test('fixed palettes round-trip JSON/C++ imports and browser storage byte-for-byte', () => {

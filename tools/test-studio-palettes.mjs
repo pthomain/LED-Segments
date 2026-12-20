@@ -8,19 +8,21 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PRESETS, SCANDI_VIBRANT_PRESET_IDS, TRADITIONAL_PRESET_IDS, createPaletteDocument } from '../web/palette-studio/model.js';
+import { PRESETS, RAINBOW_PRESET, SCANDI_VIBRANT_PRESET_IDS, TRADITIONAL_PRESET_IDS, createPresetDocument } from '../web/palette-studio/model.js';
 import { generateStudioPalettesHeader, STUDIO_HEADER_URL } from './generate-studio-palettes.mjs';
 
-test('firmware catalog is fresh and matches all 576 canonical web RGB bytes', async () => {
+test('firmware catalog is fresh and matches all 624 canonical web RGB bytes', async () => {
     const ids = ['candlelight','frosted-night','mulled-wine', ...SCANDI_VIBRANT_PRESET_IDS, ...TRADITIONAL_PRESET_IDS];
     const documents = ids.map(id => {
         const preset = PRESETS.find(item => item.id === id);
         assert(preset, 'Missing canonical preset: ' + id);
-        return createPaletteDocument(preset.name, preset.coeffs);
+        return createPresetDocument(preset);
     });
-    assert.deepEqual(documents[3].entries[0], [0, 62, 17]);
-    assert.deepEqual(documents[ids.indexOf('holly-and-gold')].entries[0], [154, 26, 47]);
-    assert.deepEqual(documents[ids.indexOf('midnight-bells')].entries[0], [25, 46, 89]);
+    const rainbow = createPresetDocument(RAINBOW_PRESET);
+    assert.deepEqual(documents[3].entries[0], [16, 62, 29]);
+    assert.deepEqual(documents[ids.indexOf('holly-and-gold')].entries[0], [154, 58, 74]);
+    assert.deepEqual(documents[ids.indexOf('midnight-bells')].entries[0], [41, 57, 89]);
+    assert.deepEqual(rainbow.entries[0], [255, 64, 64]);
     const header = await readFile(STUDIO_HEADER_URL, 'utf8');
     assert.equal(header, generateStudioPalettesHeader(), 'Run node tools/generate-studio-palettes.mjs after changing studio presets.');
     assert.match(header, /#pragma once/);
@@ -29,8 +31,9 @@ test('firmware catalog is fresh and matches all 576 canonical web RGB bytes', as
     assert.deepEqual([...header.matchAll(/^        "([^"]+)"$/gm)].map(match => match[1]), documents.map(document => document.name));
     const bytes = [...header.matchAll(/\b0x([0-9a-f]{6})\b/g)].flatMap(match =>
         [0, 2, 4].map(offset => parseInt(match[1].slice(offset, offset + 2), 16)));
-    assert.equal(bytes.length, 576);
-    assert.deepEqual(bytes, documents.flatMap(document => document.entries.flat()));
+    assert.match(header, /inline const Palette STUDIO_RAINBOW_PALETTE\(/);
+    assert.equal(bytes.length, 624);
+    assert.deepEqual(bytes, [...documents, rainbow].flatMap(document => document.entries.flat()));
     ids.forEach((id, index) => {
         const name = 'STUDIO_' + id.toUpperCase().replaceAll('-', '_') + '_PALETTE';
         assert(header.includes('inline const Palette &' + name + ' = STUDIO_PALETTES[' + index + '];'));

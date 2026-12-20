@@ -20,10 +20,10 @@ The page can also be hosted as static files; it requires an HTTP server because 
 - The picker shows exactly the eleven palettes used by the app: three **Scandi · Vibrant**, six **Traditional Christmas**, Mulled Wine and Rainbow, plus **Custom palette**.
 - Rainbow has a 20% scene-selection chance; every other app palette has 8%. The app chooses one shared palette for Ground, Sky and enabled Stars in each scene. The picker labels and selected-palette note show these probabilities.
 - Fir & Brass (Vibrant) opens by default when there is no saved document. Adjust Base, Amplitude, Cycles and Phase independently for editable cosine palettes; link RGB channels to edit them together.
-- Rainbow contains the actual sixteen colours from FastLED's `CRGBPalette16(Rainbow_gp)`. It is fixed RGB data: its wave controls are hidden and disabled, with a fixed-palette notice. It has no fitted cosine coefficients.
+- All eleven app presets apply a 75% saturation scale. Rainbow starts with the sixteen entries from FastLED's `CRGBPalette16(Rainbow_gp)` and applies the same scale. The resulting fixed RGB palette has no wave controls.
 - **Find a new palette** opens an editable cosine palette; **Reset** opens the original cosine coefficients as Custom. Classic, Ocean, Candlelight and Frosted Night are hidden from the picker but remain canonical recipes for existing saved or imported documents.
 - Inspect the cyclic gradient, all sixteen swatches, RGB sample curves, animated 35-LED strip and illustrative noise field. Click a swatch to copy its hex value. Pause animation for comparison; reduced-motion preferences are respected.
-- Browser storage restores both cosine and fixed documents. Existing custom names, colours, deliberately imported palettes and hidden or removed presets retain their data. Only exact legacy saved selections of the earlier retired cosine presets migrate to Fir & Brass (Vibrant).
+- Browser storage restores both cosine and fixed documents. If you have an older saved version of an app palette, choose the app preset to load its updated colours. Exact legacy saved selections of the earlier retired cosine presets migrate to Fir & Brass (Vibrant).
 
 ## Export to LED-Segments
 
@@ -33,7 +33,7 @@ Generation happens in the browser: the colour data is 48 precomputed RGB bytes, 
 
 Choose **JSON** to save and reload either supported document type:
 
-- `type: "cosine"`: name, coefficients and generated entries. This retains PolarShader's cosine-palette format; imports validate coefficients and recompute the entries.
+- `type: "cosine"` stores the name, coefficients, generated entries and an optional `saturationScale` between 0 and 1. Imports recompute the entries from the coefficients and scale. PolarShader documents without a scale use 1.
 - `type: "fixed"`: name and exactly sixteen integer RGB triples in `entries`, with no coefficients. Imports preserve all 48 bytes and use the read-only coefficient view. Custom fixed palettes receive a generic fixed-RGB notice rather than being labelled Rainbow.
 
 Both types export the same ready-to-use C++ palette shape. Imports accept these palette documents; complete PolarShader scenes and unrelated raw formats are unsupported.
@@ -48,7 +48,7 @@ round(255 * clamp(a + b * cos(2 * PI * (c * t + d)), 0, 1))
 t = i / 16, i = 0 .. 15
 ```
 
-The 16 generated RGB triples are the export contract. Offset, amplitude and phase range from 0 to 1; frequency ranges from 0 to 4.
+The 16 generated RGB triples are the export contract. For each app preset, the distance of each RGB channel from the largest channel is multiplied by 0.75. This preserves HSV hue and value before byte rounding. Channels round toward the maximum so saturation stays at or below 75% of the original. Offset, amplitude and phase range from 0 to 1. Frequency ranges from 0 to 4.
 Fractional frequencies are supported. The first entry repeats at the gradient's end to show FastLED's cyclic palette indexing.
 
 LED and noise previews sample those 16 entries using FastLED 3.10's byte interpolation (`LINEARBLEND`, `FASTLED_SCALE8_FIXED=1`, brightness 255).
@@ -57,18 +57,16 @@ not an emulation of FastLED's `inoise8`, Lightbox geometry, brightness calibrati
 
 ## Palette sets
 
-The three Scandinavian Vibrant recipes retain their original IDs, names, rounded coefficients and all 144 RGB bytes.
-They are explicit canonical recipes; the removed Muted recipes are not needed to generate them.
+The three Scandinavian Vibrant and six Traditional Christmas palettes use their canonical cosine coefficients followed by the shared saturation scale.
 Names ending in `(Vibrant)` identify their set in saved palettes and exports.
 
-Traditional Christmas adds six punchier two- and three-colour recipes with the exact coefficients and 16-entry RGB palettes used in the approved previews.
-These recipes use the same cosine generator. Rainbow is separate fixed data, sampled natively from FastLED 3.10.3 (`FASTLED_VERSION = 3010003`) using `CRGBPalette16(Rainbow_gp)`, exactly as the library's `RAINBOW_PALETTE` is constructed. Its repeated RGB stops are preserved. Firmware consumes baked RGB values and performs no coefficient transformation at runtime.
+Rainbow's source entries come from FastLED 3.10.3 (`FASTLED_VERSION = 3010003`). Its repeated RGB stops carry through the saturation scale. Firmware uses the sixteen precomputed entries for each palette.
 
 ## Keep firmware and website palettes in sync
 
 `web/palette-studio/model.js` is the canonical coefficient source for both the website and the shared firmware catalog.
 The twelve shared palettes comprise Candlelight, Frosted Night and Mulled Wine, three Vibrant Scandinavian palettes and six Traditional Christmas palettes.
-Classic and Ocean also remain canonical web recipes. Classic, Ocean, Candlelight and Frosted Night are hidden from the active picker; their stored or imported documents open as Custom with editable coefficients. The generated 12-palette firmware header and its 576 RGB bytes are unchanged by this picker update. Rainbow stays the existing library palette and is not added to that generated header.
+Classic, Ocean, Candlelight and Frosted Night are hidden from the active picker. Their stored or imported cosine documents open as Custom with editable coefficients. The generated header includes the scaled app Rainbow as `STUDIO_RAINBOW_PALETTE` alongside the twelve catalog palettes.
 
 The visible IDs and scene weights in `APP_PRESETS`/`APP_PRESET_IDS` mirror
 `LED-Segments-Specs/src/lightbox/config/LightboxPaletteConfig.h`. When the app's
@@ -85,7 +83,7 @@ node --test tools/test-studio-palettes.mjs
 ```
 
 The generator writes `src/engine/palette/StudioPalettes.h`, containing `LEDSegments::STUDIO_PALETTES` and twelve named palette references.
-It uses the same cosine helper as the website; there are no separate firmware coefficient overrides.
+It generates the same app palette values shown in the Studio presets.
 `STUDIO_SCANDI_VIBRANT_PALETTES` (`std::array<const Palette*, 3>`) and `STUDIO_TRADITIONAL_PALETTES` (`std::array<const Palette*, 6>`) reference the catalog without duplicating RGB storage. Named references such as `STUDIO_MIDNIGHT_BELLS_PALETTE` select individual palettes. No Muted palette or alias is included in the generated header.
 
 To sync a paired library checkout, choose its header path:
@@ -95,7 +93,7 @@ node tools/generate-studio-palettes.mjs --output /path/to/paired/LED-Segments/sr
 ```
 
 `--check` can also be combined with `--output` to verify that copy. Generation leaves an unchanged file untouched, preserving its timestamp.
-CI verifies freshness and all 576 RGB bytes across the twelve shared palettes before publishing the site, so a stale firmware catalog blocks deployment.
+CI verifies the generated header and RGB values against the canonical presets before publishing the site.
 
 ## Checks
 

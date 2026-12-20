@@ -4,7 +4,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { PRESETS, SCANDI_VIBRANT_PRESET_IDS, TRADITIONAL_PRESET_IDS, createPaletteDocument } from '../web/palette-studio/model.js';
+import { PRESETS, RAINBOW_PRESET, SCANDI_VIBRANT_PRESET_IDS, TRADITIONAL_PRESET_IDS, createPresetDocument } from '../web/palette-studio/model.js';
 
 const STUDIO_PRESET_IDS = [
     'candlelight', 'frosted-night', 'mulled-wine',
@@ -12,6 +12,16 @@ const STUDIO_PRESET_IDS = [
 ];
 
 export const STUDIO_HEADER_URL = new URL('../src/engine/palette/StudioPalettes.h', import.meta.url);
+
+function paletteArguments(preset, indent) {
+    const document = createPresetDocument(preset);
+    const colors = document.entries.map(rgb => '0x' + rgb.map(value => value.toString(16).padStart(2, '0')).join(''));
+    const rows = [];
+    for (let row = 0; row < colors.length; row += 4) {
+        rows.push(indent + '    ' + colors.slice(row, row + 4).join(', ') + (row + 4 < colors.length ? ',' : ''));
+    }
+    return [indent + 'CRGBPalette16(', ...rows, indent + '),', indent + JSON.stringify(document.name)];
+}
 
 export function generateStudioPalettesHeader() {
     const presets = STUDIO_PRESET_IDS.map(id => {
@@ -36,19 +46,16 @@ export function generateStudioPalettesHeader() {
         'inline const std::array<Palette, ' + presets.length + '> STUDIO_PALETTES = {{',
     ];
     for (const [index, preset] of presets.entries()) {
-        const document = createPaletteDocument(preset.name, preset.coeffs);
-        const colors = document.entries.map(rgb => '0x' + rgb.map(value => value.toString(16).padStart(2, '0')).join(''));
-        lines.push('    // ' + preset.id, '    Palette(', '        CRGBPalette16(');
-        for (let row = 0; row < colors.length; row += 4) {
-            lines.push('            ' + colors.slice(row, row + 4).join(', ') + (row + 4 < colors.length ? ',' : ''));
-        }
-        lines.push('        ),', '        ' + JSON.stringify(document.name), '    )' + (index + 1 < presets.length ? ',' : ''));
+        lines.push('    // ' + preset.id, '    Palette(', ...paletteArguments(preset, '        '),
+            '    )' + (index + 1 < presets.length ? ',' : ''));
     }
     lines.push('}};', '');
     for (const [index, preset] of presets.entries()) {
         const name = 'STUDIO_' + preset.id.toUpperCase().replaceAll('-', '_') + '_PALETTE';
         lines.push('inline const Palette &' + name + ' = STUDIO_PALETTES[' + index + '];');
     }
+    lines.push('', 'inline const Palette STUDIO_RAINBOW_PALETTE(',
+        ...paletteArguments(RAINBOW_PRESET, '    '), ');');
     for (const [group, ids] of [['SCANDI_VIBRANT', SCANDI_VIBRANT_PRESET_IDS], ['TRADITIONAL', TRADITIONAL_PRESET_IDS]]) {
         lines.push('', 'inline const std::array<const Palette*, ' + ids.length + '> STUDIO_' + group + '_PALETTES = {{');
         for (const id of ids) {

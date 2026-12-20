@@ -45,6 +45,16 @@ export function cosinePaletteEntries(coeffs) {
     return entries;
 }
 
+// Scale HSV saturation by keeping each channel's distance from the maximum
+// proportional to its original distance. Round toward the maximum so the
+// quantized saturation never exceeds the requested scale.
+export function scalePaletteSaturation(entries, scale) {
+    return entries.map(rgb => {
+        const value = Math.max(...rgb);
+        return rgb.map(channel => Math.ceil(value - (value - channel) * scale));
+    });
+}
+
 // A classic rainbow coefficient set (IQ's canonical example).
 export function defaultCosineCoeffs() {
     return {

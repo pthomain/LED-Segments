@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pierre Thomain
 
-import { cosinePaletteEntries, defaultCosineCoeffs, paletteSlug } from './palette.js';
+import { cosinePaletteEntries, defaultCosineCoeffs, paletteSlug, scalePaletteSaturation } from './palette.js';
 
 export const DEFAULT_NAME = 'Untitled palette';
+const APP_SATURATION_SCALE = 0.75;
 
 export const COEFFICIENTS = [
     { key: 'a', title: 'Base', description: 'Base brightness of each color channel.', min: 0, max: 1, step: 0.01 },
@@ -96,8 +97,10 @@ export const APP_PRESETS = APP_PRESET_IDS.map(id => {
 export const APP_PALETTE_TOTAL_WEIGHT = APP_PRESETS.reduce((sum, preset) => sum + preset.weight, 0);
 
 export function createPresetDocument(preset) {
-    return preset.type === 'fixed' ? createFixedPaletteDocument(preset.name, preset.entries)
-        : createPaletteDocument(preset.name, preset.coeffs);
+    const saturationScale = APP_PRESET_IDS.includes(preset.id) ? APP_SATURATION_SCALE : 1;
+    return preset.type === 'fixed'
+        ? createFixedPaletteDocument(preset.name, scalePaletteSaturation(preset.entries, saturationScale))
+        : createPaletteDocument(preset.name, preset.coeffs, saturationScale);
 }
 
 // Used only to migrate exact saved selections; these are not visible or firmware presets.
@@ -144,9 +147,18 @@ function normalizedName(name) {
     return name.trim() || DEFAULT_NAME;
 }
 
-export function createPaletteDocument(name, coeffs) {
+export function createPaletteDocument(name, coeffs, saturationScale = 1) {
+    if (!Number.isFinite(saturationScale) || saturationScale < 0 || saturationScale > 1) {
+        throw new RangeError('Saturation scale must be a number between 0 and 1.');
+    }
     const normalized = validateCoeffs(coeffs);
-    return { type: 'cosine', name: normalizedName(name), coeffs: normalized, entries: cosinePaletteEntries(normalized) };
+    const entries = cosinePaletteEntries(normalized);
+    const document = { type: 'cosine', name: normalizedName(name), coeffs: normalized, entries };
+    if (saturationScale !== 1) {
+        document.saturationScale = saturationScale;
+        document.entries = scalePaletteSaturation(entries, saturationScale);
+    }
+    return document;
 }
 
 export function createFixedPaletteDocument(name, entries) {
@@ -173,19 +185,20 @@ export function parsePaletteDocument(jsonString) {
     }
     if (typeof data.name !== 'string' || !data.name.trim()) throw new TypeError('Palette name is required.');
     if (data.type === 'fixed') return createFixedPaletteDocument(data.name, data.entries);
-    // Cosine coefficients are authoritative; fixed palettes preserve their exact entries.
-    return createPaletteDocument(data.name, data.coeffs);
+    // Cosine palettes are regenerated from the coefficients and optional scale.
+    return createPaletteDocument(data.name, data.coeffs, data.saturationScale);
 }
 
 // Only browser-storage restoration migrates retired presets; JSON imports stay unchanged.
 export function restoreSavedPalette(jsonString) {
     const document = parsePaletteDocument(jsonString);
-    if (document.type === 'fixed' || JSON.parse(jsonString).paletteStudioStorageVersion === 2) return document;
+    if (document.type === 'fixed' || document.saturationScale !== undefined
+        || JSON.parse(jsonString).paletteStudioStorageVersion === 2) return document;
     const retired = RETIRED_PRESET_COEFFICIENTS.some(preset => preset.name === document.name
         && ['a', 'b', 'c', 'd'].every(key => document.coeffs[key].every((value, channel) => value === preset.coeffs[key][channel])));
     if (!retired) return document;
     const replacement = PRESETS.find(preset => preset.id === 'fir-and-brass-vibrant');
-    return createPaletteDocument(replacement.name, replacement.coeffs);
+    return createPresetDocument(replacement);
 }
 
 function validateEntries(entries) {
